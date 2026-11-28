@@ -543,9 +543,21 @@ function checkEnd(g) {
   return true;
 }
 
+// Барлық тасы үйде тұрған ойыншыға ұзақ уақыт алты түспесе, PITY_ROLLS-ші лақтыруда алты кепілделеді
+const PITY_ROLLS = Number(process.env.PITY_ROLLS) || 4;
+function stuckAtHome(g, color) {
+  for (let k = 1; k <= 5; k++) if (L.legal(g.tokens, color, k).length) return false;   // 1-5 түссе жүре алмайды
+  return L.legal(g.tokens, color, 6).length > 0;                                       // тек алты түссе шығады
+}
+
 function roll(g) {
   const seat = cur(g);
-  const d = rand6();
+  let d = rand6();
+  if (stuckAtHome(g, seat.color)) {
+    if (d === 6) seat.noSix = 0;
+    else if ((seat.noSix || 0) + 1 >= PITY_ROLLS) { d = 6; seat.noSix = 0; }
+    else seat.noSix = (seat.noSix || 0) + 1;
+  } else seat.noSix = 0;
   g.dice = d;
   seat.shown = d;                        // кубикте соңғы түскен сан тұра береді
   g.rollColor = seat.color;
