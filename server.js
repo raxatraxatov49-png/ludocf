@@ -852,7 +852,13 @@ function handle(u, m) {
       saveProfile(p);
       return send(u, { t: 'dnd', on: p.dnd });
     }
-    case 'ping': return send(u, { t: 'pong' });
+    case 'ping': {
+      send(u, { t: 'pong' });
+      const g = games.get(u.game);
+      // клиент ескірген күйде тұрса (хабарлама жоғалса), ағымдағы күйді бірден қайта жібереміз
+      if (g && g.winner === null && m.ph !== undefined && (m.ph !== g.phase || m.ms !== g.moveSeq || m.rs !== g.rollSeq || m.tn !== cur(g).color)) sendGame(u);
+      return;
+    }
     case 'me_get': case 'shop_get': { const p = profiles.get(u.id); return p && send(u, meInfo(p)); }
     case 'ref': return onRef(u, m.id);
     case 'shop_buy': return void shopBuy(u, m.id).catch(e => console.error('shop:', e && e.message));
@@ -884,17 +890,17 @@ function handle(u, m) {
     case 'leave': return leaveGame(u);
     case 'roll': {
       const g = games.get(u.game);
-      if (!g || g.phase !== 'roll') return;
+      if (!g) return;
       const seat = seatOf(g, u.id);
-      if (!seat || cur(g) !== seat) return;
+      if (g.phase !== 'roll' || !seat || cur(g) !== seat) return sendGame(u);   // телефон мен сервер күйі сәйкес емес: ағымдағы күйді қайта жіберіп синхрондаймыз
       seat.auto = false; seat.miss = 0;
       return roll(g);
     }
     case 'move': {
       const g = games.get(u.game);
-      if (!g || g.phase !== 'move') return;
+      if (!g) return;
       const seat = seatOf(g, u.id);
-      if (!seat || cur(g) !== seat || !g.legal.includes(m.i)) return;
+      if (g.phase !== 'move' || !seat || cur(g) !== seat || !g.legal.includes(m.i)) return sendGame(u);   // синхрондау
       seat.auto = false; seat.miss = 0;
       return moveToken(g, m.i);
     }
@@ -902,6 +908,7 @@ function handle(u, m) {
 }
 
 function onAuth(ws, m) {
+  ensureTick();   // ойыншы келді: тазалау таймерін қайта қосамыз
   let info = null;
   if (DEV && m.dev && m.dev.id) {
     info = { id: 'dev' + String(m.dev.id).slice(0, 20), name: String(m.dev.name || 'Dev').slice(0, 40), avatar: null };
@@ -967,8 +974,9 @@ wss.on('connection', ws => {
   ws.on('close', safe(() => onClose(ws)));
 });
 
-// Қалдықтарды тазалау
-setInterval(safe(() => {
+// Қалдықтарды тазалау. Ойыншы да, ойын да, бөлме де жоқ болса, таймер тоқтайды: сонда Durable Object ұйықтап, duration үнемделеді.
+let tickTimer = null;
+const tick = safe(() => {
   const now = Date.now();
   for (const r of rooms.values()) if (now - r.at > ROOM_TTL) {
     r.members.forEach(id => { userRoom.delete(id); send(users.get(id), { t: 'idle' }); });
@@ -990,7 +998,12 @@ setInterval(safe(() => {
   }
   for (const [id, u] of users) if (!isOnline(u) && !inGame(u)) users.delete(id);
   for (const [k, rec] of pdecl) if (rec.until < now && now - rec.last > PDECLINE_RESET) pdecl.delete(k);   // жад ағып кетпеуі үшін
-}), 20000);
+  let anyOnline = false;
+  for (const u of users.values()) if (isOnline(u)) { anyOnline = true; break; }
+  if (!anyOnline && !games.size && !rooms.size && !queue.length && tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+});
+function ensureTick() { if (!tickTimer) tickTimer = setInterval(tick, 20000); }
+ensureTick();
 
 /* ================= Telegram бот ================= */
 
