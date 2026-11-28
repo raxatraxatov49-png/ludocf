@@ -11,6 +11,41 @@ if (tg) {
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 
+/* ---------- Жүктелу экраны (ашылғанда көрсетіледі, сервер жауап бергенде жабылады) ---------- */
+const splashT0 = Date.now();
+let splashEl = null;
+(function splashShow() {
+  try {
+    const st = document.createElement('style');
+    st.textContent =
+      '#splash{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;overflow:hidden;transition:opacity .45s ease;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}' +
+      '#splash.out{opacity:0;pointer-events:none}' +
+      '#splash::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 38% at 10% 6%,rgba(232,25,44,.30),transparent 70%),radial-gradient(60% 38% at 92% 10%,rgba(10,154,63,.26),transparent 70%),radial-gradient(60% 38% at 8% 94%,rgba(39,162,244,.30),transparent 70%),radial-gradient(60% 38% at 94% 92%,rgba(245,200,0,.26),transparent 70%)}' +
+      '#splash .lg{position:relative;width:60px;height:60px;display:grid;grid-template:1fr 1fr/1fr 1fr;gap:5px;padding:6px;border-radius:18px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);box-shadow:0 10px 30px rgba(0,0,0,.6);animation:splgl 2.6s ease-in-out infinite}' +
+      '#splash .lg i{border-radius:7px}' +
+      '#splash .lg i:nth-child(1){background:#e8192c}#splash .lg i:nth-child(2){background:#0a9a3f}#splash .lg i:nth-child(3){background:#27a2f4}#splash .lg i:nth-child(4){background:#f5c800}' +
+      '#splash h1{position:relative;margin:26px 0 0;color:#fff;font-size:38px;font-weight:800;letter-spacing:.22em;padding-left:.22em}' +
+      '#splash p{position:relative;margin:12px 0 0;color:#e8b04e;font-size:14px;font-weight:700;letter-spacing:.38em;padding-left:.38em}' +
+      '#splash .bar{position:absolute;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));width:200px;height:3px;margin-left:-100px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}' +
+      '#splash .bar::after{content:"";position:absolute;top:0;bottom:0;width:40%;border-radius:3px;background:linear-gradient(90deg,#ffe58a,#e8b04e);animation:splbar 1.3s ease-in-out infinite}' +
+      '#splash small{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom,0px));text-align:center;color:rgba(255,255,255,.45);font-size:13px;font-weight:600;letter-spacing:.14em}' +
+      '@keyframes splbar{0%{left:-40%}100%{left:100%}}' +
+      '@keyframes splgl{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(4deg)}}' +
+      '@media (prefers-reduced-motion:reduce){#splash .lg,#splash .bar::after{animation:none}}';
+    splashEl = document.createElement('div');
+    splashEl.id = 'splash';
+    splashEl.innerHTML = '<div class="lg"><i></i><i></i><i></i><i></i></div><h1>LUDO KING</h1><p>ONLINE</p><div class="bar"></div><small>Developer: R.A</small>';
+    (document.head || document.documentElement).appendChild(st);
+    (document.body || document.documentElement).appendChild(splashEl);
+    setTimeout(splashHide, 8000);   // сервер жауап бермесе де, экран мәңгі тұрып қалмайды
+  } catch (e) { /* ештеңе */ }
+})();
+function splashHide() {
+  const el = splashEl; if (!el) return;
+  splashEl = null;
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => { try { el.remove(); } catch (e) {} }, 500); }, Math.max(0, 900 - (Date.now() - splashT0)));
+}
+
 /* ---------- Тіл ---------- */
 const I18N = {
   kk: { menu: 'Мәзір', surrender: 'Берілемін', closeX: 'Жабу', lastSeen: 'соңғы кіру', justNow: 'жаңа ғана', leftMark: 'Шықты', kicked: 'Жаның таусылды, ойыннан шығарылдың', role: 'Лудо ойыншысы', randomTitle: 'Кездейсоқ ойын', randomDesc: 'Қазір ойнағысы келетіндермен ойна (2–4 ойыншы)', play: 'ОЙНАУ',
@@ -660,7 +695,13 @@ function unfreeze() {
   document.querySelectorAll('.pcard.rollz').forEach(e => e.classList.remove('rollz'));
   if (S.game && S.latest && S.screen === 'game') { S.moveSeq = S.latest.moveSeq; renderGame(S.latest); }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) unfreeze(); });
+function wakeCheck() {
+  if (S.noReconnect || S.blocked || qs.get('mock')) return;
+  if (!S.ws || S.ws.readyState > 1) { S.reconnAt = Date.now(); connect(); return; }   // байланыс жабық: бірден қосамыз
+  S.healthAt = Date.now(); send({ t: 'ping' });                                      // ашық көрінсе де, жауап келе ме — тексереміз
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { unfreeze(); wakeCheck(); } });
+window.addEventListener('online', wakeCheck);
 function tick() {
   tickExtra();
   // кубик «қатып» қалмауы үшін: 2.5 сек артық бос емес болса, босатамыз
@@ -668,13 +709,18 @@ function tick() {
   for (const k in S.dieBusy) if (S.dieBusy[k] && Date.now() - (S.dieBusyAt || 0) > 2500) { S.dieBusy[k] = false; freed = true; }
   if (freed && S.latest && S.screen === 'game') renderGame(S.latest);
   // байланыс үнсіз үзілсе (хабар жоқ 9 сек), қайта қосылады
-  if (S.screen === 'game' && S.game && S.game.winner === null && S.lastMsgAt && Date.now() - S.lastMsgAt > 9000 && Date.now() - (S.reconnAt || 0) > 6000) {
+  if (S.screen === 'game' && S.game && S.game.winner === null && S.lastMsgAt && Date.now() - S.lastMsgAt > 7000 && Date.now() - (S.reconnAt || 0) > 6000) {
     S.reconnAt = Date.now(); S.lastMsgAt = Date.now();
     const old = S.ws; try { if (old) old.close(); } catch (e) { /* ештеңе */ }
     connect();
   }
   // серверге 3 сек сайын белгі жібереміз: мерзімі өткен гезекті сервер бірден жаңартады
-  if (S.screen === 'game' && S.game && S.game.winner === null && Date.now() - (S.pingAt || 0) > 3000) { S.pingAt = Date.now(); send({ t: 'ping' }); }
+  if (S.screen === 'game' && S.game && S.game.winner === null && Date.now() - (S.pingAt || 0) > 3000) { S.pingAt = Date.now(); send({ t: 'ping', ph: S.game.phase, ms: S.game.moveSeq, rs: S.game.rollSeq, tn: S.game.turn }); }
+  if (S.healthAt && Date.now() - S.healthAt > 2500) {   // ping-ке 2.5 сек ішінде жауап келмесе, байланыс өлі: қайта қосамыз
+    const dead = (S.lastMsgAt || 0) < S.healthAt;
+    S.healthAt = 0;
+    if (dead) { S.reconnAt = Date.now(); S.lastMsgAt = Date.now(); const old = S.ws; try { if (old) old.close(); } catch (e) { /* ештеңе */ } connect(); }
+  }
   if (S.animating && S.animAt && Date.now() - S.animAt > 7000) unfreeze();
   if (S.screen === 'wait' && S.queue && !S.room) {
     const left = Math.max(0, Math.ceil((S.queueEnd - Date.now()) / 1000));
@@ -826,7 +872,7 @@ function connect() {
     const dev = qs.get('dev');
     send({ t: 'auth', initData: (tg && tg.initData) || '', dev: dev ? { id: dev, name: dev } : undefined });
   };
-  ws.onmessage = e => { S.lastMsgAt = Date.now(); let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMsg(m); };
+  ws.onmessage = e => { if (S.ws !== ws) return; S.lastMsgAt = Date.now(); let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMsg(m); };
   ws.onclose = () => {
     if (S.ws !== ws || S.blocked) return;
     $('conn').classList.remove('hidden');
@@ -843,6 +889,7 @@ function showStats(w, g) {
 function onMsg(m) {
   switch (m.t) {
     case 'hello':
+      splashHide();
       S.me = m.me; S.bot = m.bot || ''; S.app = m.app || ''; S.dnd = Boolean(m.dnd);
       S.catalog = m.catalog || []; applyMe(m.info);
       if (pendingRef) { send({ t: 'ref', id: pendingRef }); pendingRef = ''; }
