@@ -896,7 +896,7 @@ function plRow(p) {
   const b = document.createElement('b'); b.textContent = p.name + (p.dnd ? ' 🌙' : '');
   if (p.vip) row.classList.add('isvip');   // VIP: алтын ат + VIP белгісі
   const sm = document.createElement('small'); sm.className = 'st ' + p.status;
-  sm.textContent = p.status === 'online' ? t('stOnline') + ' · ID ' + p.id : p.status === 'game' ? t('stGame') :
+  sm.textContent = p.status === 'online' ? t('stOnline') + (S.info && S.info.admin ? ' · ID ' + p.id : '') : p.status === 'game' ? t('stGame') :
     t('lastSeen') + ': ' + (ago(p.seen) || t('justNow'));
   nm.appendChild(b); nm.appendChild(sm);
   row.appendChild(ava); row.appendChild(nm);
