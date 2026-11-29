@@ -254,21 +254,21 @@ Object.keys(EXTRA7).forEach(l => Object.assign(I18N[l], EXTRA7[l]));
 const RKX = {
   kk: { navRank: 'Рейтинг', rkTitle: 'Рейтинг', rkWeek: 'Осы апта', rkAll: 'Барлық уақыт',
     rkNoteW: '7 күн сайын нөлден басталады · жаңаруға {t} қалды', rkNoteA: 'Барлық уақыттағы ұпай · ТОП 30',
-    rkPrizeT: 'Апталық сыйлықтар', rkDays: '{n} күн VIP', rkPrizeN: 'Апта соңында ТОП 3 ойыншыға VIP автоматты түрде беріледі',
+    rkPrizeT: 'Апталық сыйлықтар', rkDays: '{n} күн VIP', rkPrizeN: 'Апта соңында VIP автоматты түрде беріледі',
     rkYou: 'Сіздің орныңыз', rkNone: 'Ұпай жинап, рейтингке кір', rkEmpty: 'Әзірге ұпай жинаған ойыншы жоқ. «Кездейсоқ ойын» ойнап, бірінші бол!',
-    rkHow: 'Ұпай тек «Кездейсоқ ойында» беріледі: 1-орын +20, 2-орын +10, 3-орын +5 (4 ойыншы болса). Ойыншы аз болса, ұпай азырақ. Достармен бөлмеде ойнағанда ұпай берілмейді.',
+    rkHow: 'Ұпай тек «Кездейсоқ ойында» беріледі',
     rkD: 'күн', rkH: 'сағ', rkMin: 'мин' },
   uz: { navRank: 'Reyting', rkTitle: 'Reyting', rkWeek: 'Shu hafta', rkAll: 'Butun vaqt',
     rkNoteW: 'Har 7 kunda noldan boshlanadi · yangilanishga {t} qoldi', rkNoteA: 'Butun vaqt uchun ball · TOP 30',
-    rkPrizeT: 'Haftalik sovg‘alar', rkDays: '{n} kun VIP', rkPrizeN: 'Hafta oxirida TOP 3 o‘yinchiga VIP avtomatik beriladi',
+    rkPrizeT: 'Haftalik sovg‘alar', rkDays: '{n} kun VIP', rkPrizeN: 'Hafta oxirida VIP avtomatik beriladi',
     rkYou: 'Sizning o‘rningiz', rkNone: 'Ball to‘plab, reytingga kiring', rkEmpty: 'Hozircha ball to‘plagan o‘yinchi yo‘q. «Tasodifiy o‘yin» o‘ynab, birinchi bo‘ling!',
-    rkHow: 'Ball faqat «Tasodifiy o‘yin»da beriladi: 1-o‘rin +20, 2-o‘rin +10, 3-o‘rin +5 (4 o‘yinchi bo‘lsa). O‘yinchi kam bo‘lsa, ball kamroq. Do‘stlar bilan xonada o‘ynaganda ball berilmaydi.',
+    rkHow: 'Ball faqat «Tasodifiy o‘yin»da beriladi',
     rkD: 'kun', rkH: 'soat', rkMin: 'daq' },
   ru: { navRank: 'Рейтинг', rkTitle: 'Рейтинг', rkWeek: 'Эта неделя', rkAll: 'За всё время',
     rkNoteW: 'Каждые 7 дней с нуля · до обновления {t}', rkNoteA: 'Очки за всё время · ТОП 30',
-    rkPrizeT: 'Награды недели', rkDays: 'VIP на {n} дн.', rkPrizeN: 'В конце недели ТОП 3 автоматически получают VIP',
+    rkPrizeT: 'Награды недели', rkDays: 'VIP на {n} дн.', rkPrizeN: 'В конце недели VIP выдаётся автоматически',
     rkYou: 'Ваше место', rkNone: 'Набирайте очки, чтобы попасть в рейтинг', rkEmpty: 'Пока никто не набрал очков. Сыграйте «Случайную игру» и станьте первым!',
-    rkHow: 'Очки даются только в «Случайной игре»: 1 место +20, 2 место +10, 3 место +5 (при 4 игроках). Чем меньше игроков, тем меньше очков. В комнате с друзьями очки не начисляются.',
+    rkHow: 'Очки даются только в «Случайной игре»',
     rkD: 'дн.', rkH: 'ч', rkMin: 'мин' }
 };
 Object.keys(RKX).forEach(l => Object.assign(I18N[l], RKX[l]));
@@ -1322,14 +1322,15 @@ function buildRating() {
   sec.id = 'rating';
   sec.innerHTML = '<div class="pg rk"><div class="pghead"><h1 id="rkH"></h1><div class="pts" id="rkMePts"></div></div>' +
     '<div class="seg" id="rkSeg"><button type="button" data-tab="wk" id="rkTabW"></button><button type="button" data-tab="all" id="rkTabA"></button></div>' +
-    '<p class="note" id="rkNote"></p><div class="rk-prz" id="rkPrz"></div>' +
-    '<div class="rk-list" id="rkList"></div><p class="note rk-how" id="rkHow"></p>' +
+    '<p class="note" id="rkNote"></p><div class="rk-how" id="rkHow"></div><div class="rk-prz" id="rkPrz"></div>' +
+    '<div class="rk-list" id="rkList"></div>' +
     '<div class="rk-row rk-mine" id="rkMine"></div></div>';
   ($('vip') ? $('vip').parentNode : document.body).appendChild(sec);
   sec.querySelectorAll('#rkSeg button').forEach(b => {
     b.onclick = () => { S.rkTab = b.dataset.tab; renderRating(); send({ t: 'rank_get', tab: S.rkTab }); };
   });
 }
+function rkLeftNow() { const D = 864e5, W = 7 * D, Z = 5 * 36e5, n = Date.now(); return (Math.floor((n + Z - 4 * D) / W) + 1) * W + 4 * D - Z - n; }
 function rkLeft(ms) {
   const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60;
   return (d ? d + ' ' + t('rkD') + ' ' : '') + (d || h ? h + ' ' + t('rkH') + ' ' : '') + mi + ' ' + t('rkMin');
@@ -1346,9 +1347,9 @@ function renderRating() {
   $('rkH').textContent = t('rkTitle');
   $('rkTabW').textContent = t('rkWeek'); $('rkTabA').textContent = t('rkAll');
   document.querySelectorAll('#rkSeg button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  $('rkHow').textContent = t('rkHow');
+  $('rkHow').textContent = '🎲 ' + t('rkHow');
   const note = $('rkNote');
-  note.textContent = tab === 'wk' ? t('rkNoteW').replace('{t}', m ? rkLeft(m.left - (Date.now() - m.at)) : '…') : t('rkNoteA');
+  note.textContent = tab === 'wk' ? t('rkNoteW').replace('{t}', rkLeft(rkLeftNow())) : t('rkNoteA');
   // апталық сыйлықтар
   const prz = $('rkPrz');
   prz.classList.toggle('hidden', tab !== 'wk');
@@ -1383,7 +1384,7 @@ function renderRating() {
   const pt = document.createElement('div'); pt.className = 'rk-pt'; pt.textContent = (m ? m.me.pts : 0) + ' ⭐';
   mine.appendChild(pos); mine.appendChild(rkAva(meP)); mine.appendChild(nm); mine.appendChild(pt);
 }
-setInterval(() => { if (S.screen === 'rating' && S.rkData && S.rkData.wk && (S.rkTab || 'wk') === 'wk') renderRating(); }, 30000);
+setInterval(() => { if (S.screen === 'rating' && (S.rkTab || 'wk') === 'wk') renderRating(); }, 30000);
 
 const NAVS = ['menu', 'rating', 'vip', 'shop', 'settings'];
 function updNav() {
