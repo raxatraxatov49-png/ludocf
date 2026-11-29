@@ -585,3 +585,26 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
 #players .pl .st.game{color:#f4b942}
 #players .pl .pb{flex:none;white-space:nowrap}
 #players .pl.isvip .nm b::after,#players .pl .nm b.vipname::after{margin-left:6px;padding:2px 7px;font-size:10.5px;line-height:1.3;letter-spacing:.5px;vertical-align:1px;box-shadow:0 1px 0 #b98322}
+/* === Ойыншылар: аты мен ID толық сыйсын (Шашкадағыдай) === */
+#players .pl .nm{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
+#players .pl .nm b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* статус + ID: шегініссіз, кішірек, кесілмейді */
+#players .pl .st,
+#players .pl .st *{
+  font-size:11.5px;font-weight:700;letter-spacing:0;
+  white-space:nowrap;overflow:visible;text-overflow:clip;
+  max-width:none;margin-left:0;padding-left:0}
+#players .pl .st::before,
+#players .pl .st::after{display:none}
+
+/* батырма кішірек болып, мәтінге орын берсін */
+#players .pb{flex:none;white-space:nowrap;padding:8px 12px;font-size:13.5px;border-radius:14px}
+#players .pl{gap:10px;padding:10px}
+#players .pl .ava{flex:none}
+
+/* өте тар экран */
+@media (max-width:360px){
+  #players .pl .st,#players .pl .st *{font-size:10.5px}
+  #players .pb{padding:7px 10px;font-size:12.5px}
+}
