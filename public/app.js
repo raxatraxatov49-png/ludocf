@@ -232,6 +232,15 @@ const EXTRA6 = {
     setVipOnly: 'Только для VIP 👑' }
 };
 Object.keys(EXTRA6).forEach(l => Object.assign(I18N[l], EXTRA6[l]));
+const EXTRA7 = {
+  kk: { vp6: 'Ұнайтын түсті таңдау', vp6d: 'Ойын басталғанда өзіңіз қалаған түс (қызыл, жасыл, сары, көк) сізге беріледі. Баптаулардан таңдайсыз.',
+    vp7: 'Тақта түрін таңдау', vp7d: 'Қараңғы, ағаш, мәрмәр, неон: тақтаны өз экраныңызда қалаған түріне ауыстырасыз.' },
+  uz: { vp6: 'Sevimli rangni tanlash', vp6d: 'O‘yin boshlanganda siz xohlagan rang (qizil, yashil, sariq, ko‘k) beriladi. Sozlamalardan tanlaysiz.',
+    vp7: 'Taxta turini tanlash', vp7d: 'Qorong‘i, yog‘och, marmar, neon: taxtani o‘z ekraningizda xohlagan ko‘rinishga o‘zgartirasiz.' },
+  ru: { vp6: 'Выбор любимого цвета', vp6d: 'В начале игры вам достанется выбранный цвет (красный, зелёный, жёлтый, синий). Выбор — в настройках.',
+    vp7: 'Выбор темы доски', vp7d: 'Тёмная, дерево, мрамор, неон: меняйте вид доски на своём экране.' }
+};
+Object.keys(EXTRA7).forEach(l => Object.assign(I18N[l], EXTRA7[l]));
 const pickLang = c => { c = String(c || '').slice(0, 2).toLowerCase(); return I18N[c] ? c : null; };
 let lang = pickLang(localStorage.getItem('ludo_lang')) || pickLang(qs.get('lang')) ||
   pickLang(tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || 'kk';
@@ -1298,7 +1307,8 @@ function renderSettings() {
     el.innerHTML = '<div class="st-pv">' + thPrev[id] + (locked ? '<em class="st-lk">VIP</em>' : '') + '</div><span>' + t('th_' + id) + '</span>';
     el.onclick = () => {
       if (locked) return lockMsg();
-      info.theme = id; send({ t: 'pref_set', theme: id }); haptic('success'); ensureTheme(); renderSettings();
+      info.theme = id; try { localStorage.setItem('ludo_theme', id); } catch (e) { /* ештеңе */ }
+      send({ t: 'pref_set', theme: id }); haptic('success'); ensureTheme(); renderSettings();
     };
     box.appendChild(el);
   });
@@ -1332,9 +1342,12 @@ function renderSettings() {
 
 /* ---------- Профиль / ұпай ақпараты ---------- */
 S.info = null; S.catalog = []; S.finFor = null;
+const savedTheme = () => { try { return localStorage.getItem('ludo_theme') || ''; } catch (e) { return ''; } };
 function applyMe(info) {
   if (!info) return;
   S.info = info;
+  if (info.theme === undefined) info.theme = savedTheme() || 'classic';   // сервер тақырыпты жібермесе, құрылғыдағы таңдау қолданылады
+  else { try { localStorage.setItem('ludo_theme', info.theme); } catch (e) { /* ештеңе */ } }
   info.endAt = info.vip && info.left ? Date.now() + info.left : 0;
   showStats(info.wins, info.games);
   const ring = $('meRing');
@@ -1360,7 +1373,9 @@ const VIP_SVG = {
   dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
   crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/>',
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .4-2.1 1.5-2.1H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor"/><circle cx="10.5" cy="7" r="1.1" fill="currentColor"/><circle cx="15" cy="7.5" r="1.1" fill="currentColor"/>',
+  board: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v18M3 12h18"/><rect x="3" y="3" width="9" height="9" rx="3" fill="currentColor" fill-opacity=".35"/>'
 };
 const vsvg = (n, s) => `<svg viewBox="0 0 24 24" width="${s || 22}" height="${s || 22}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VIP_SVG[n]}</svg>`;
 // VIP экраны: тақырып, төменде айналатын мүмкіндіктер тізімі, астында бекітілген прогресс пен түйме
@@ -1387,7 +1402,7 @@ function renderVip() {
   $('vnCnt').textContent = t('vipProg').replace('{n}', refs).replace('{m}', need);
   $('vnInv').textContent = '👥 ' + t('vipInvite');
   $('vnNote').textContent = t('vipHow');
-  const perks = [['chat', 'vp1'], ['dice', 'vp2'], ['crown', 'vp3'], ['eye', 'vp4'], ['clock', 'vp5']];
+  const perks = [['chat', 'vp1'], ['dice', 'vp2'], ['crown', 'vp3'], ['eye', 'vp4'], ['palette', 'vp6'], ['board', 'vp7'], ['clock', 'vp5']];
   $('vnList').innerHTML = perks.map(p => `<li><i>${vsvg(p[0])}</i><div><b>${t(p[1])}</b><span>${t(p[1] + 'd')}</span></div></li>`).join('');
 }
 // VIP мерзімі біткенде экранды жаңартамыз
