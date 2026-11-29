@@ -1492,20 +1492,26 @@ function renderMedals(g) {
 }
 function renderOver(g) {
   const w = g.seats.find(s => s.color === g.winner);
-  $('oName').textContent = w ? '🏆 ' + (w.id === S.me.id ? t('you') : w.name) : '';
-  $('oName').style.color = C[g.winner];
+  $('over').classList.add('ovx');
+  const box = $('oList').parentNode; if (box) box.classList.add('ovbox');
+  $('oName').textContent = w ? (w.id === S.me.id ? t('you') : w.name) : '';
+  $('oName').style.color = '';
+  $('oName').style.setProperty('--wc', C[g.winner] || '#e8b04e');
   const mine = mineSeat(g), om = $('oMine');
   if (mine && mine.place != null && !g.spectator) {
     om.classList.remove('hidden');
+    om.classList.toggle('first', mine.place === 1);
     om.textContent = MEDAL(mine.place) + ' ' + t('placeN').replace('{n}', mine.place) + (mine.pts ? ' · ' + t('finPts').replace('{n}', mine.pts) : '');
   } else om.classList.add('hidden');
   const rows = g.seats.slice().sort((a, b) => (a.place == null ? 99 : a.place) - (b.place == null ? 99 : b.place));
   $('oList').innerHTML = '';
   rows.forEach(s => {
-    const r = document.createElement('div'); r.className = 'orow' + (mine && s.id === mine.id ? ' me' : '');
+    const r = document.createElement('div'); r.className = 'orow' + (mine && s.id === mine.id ? ' me' : '') + (s.place == null ? ' lf' : '');
+    r.style.setProperty('--pc', CL[s.color] || '#9aa0c4');
     const md = document.createElement('span'); md.className = 'md'; md.textContent = s.place != null ? MEDAL(s.place) : '🚪';
     const nn = document.createElement('span'); nn.className = 'nn'; nn.textContent = s.id === S.me.id ? t('you') : s.name;
-    const pp = document.createElement('span'); pp.className = 'pp'; pp.textContent = g.ranked && s.pts ? '+' + s.pts : '';
+    const pp = document.createElement('span'); pp.className = 'pp';
+    pp.textContent = s.place == null ? t('leftMark') : (g.ranked && s.pts ? '+' + s.pts : '');
     r.appendChild(md); r.appendChild(nn); r.appendChild(pp); $('oList').appendChild(r);
   });
 }
@@ -1514,6 +1520,7 @@ function checkFin(g, mine) {
   S.finFor = g.id;
   const show = () => {
     if (!S.game || S.game.id !== g.id) return;
+    $('fin').classList.add('finx');
     $('finMedal').textContent = MEDAL(mine.place);
     $('finTitle').textContent = mine.place === 1 ? t('finWin') : t('finPlace').replace('{n}', mine.place);
     $('finPts').textContent = g.ranked && mine.pts ? t('finPts').replace('{n}', mine.pts) : '';
