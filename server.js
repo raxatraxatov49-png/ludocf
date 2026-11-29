@@ -660,6 +660,7 @@ function recordStats(g, color) {
 
 function finish(g, color, reason) {
   if (g.winner !== null) return;
+  if (g.ranked) { try { awardRating(g); } catch (e) { console.error('rating:', e && e.message); } }   // рейтинг ұпайы: тек кездейсоқ ойында
   recordStats(g, color);
   clearTimeout(g.timer);
   g.winner = color;
@@ -880,6 +881,7 @@ function handle(u, m) {
   if (m.t === 'find' || m.t === 'room_create' || m.t === 'room_join') unwatch(u);
   switch (m.t) {
     case 'players_get': return send(u, playersPayload(u.id));
+    case 'rank_get': return sendRank(u, m.tab === 'all' ? 'all' : 'wk');
     case 'pinvite_send': return sendPInvite(u, m.to);
     case 'pinvite_cancel': return cancelPInvite(u, m.to);
     case 'pinvite_answer': return answerPInvite(u, m.from, Boolean(m.accept));
@@ -1034,6 +1036,7 @@ wss.on('connection', ws => {
 let tickTimer = null;
 const tick = safe(() => {
   const now = Date.now();
+  rkRoll();   // апта ауысса, ТОП 3-ке VIP береміз
   for (const r of rooms.values()) if (now - r.at > ROOM_TTL) {
     r.members.forEach(id => { userRoom.delete(id); send(users.get(id), { t: 'idle' }); });
     rooms.delete(r.code);
@@ -1232,6 +1235,9 @@ async function loadCfg() {
     if (bj && Array.isArray(bj.ids) && bj.i < bj.ids.length) bcJob = bj;
     const pm = m.get('cfg:perms');
     if (pm && typeof pm === 'object') adminPerms = pm;
+    const rk = m.get('cfg:rk');
+    if (rk && typeof rk === 'object') rkState = rk;
+    setTimeout(() => { try { rkRoll(); } catch (e) { console.error('rkRoll:', e && e.message); } }, 8000);
     const grm = await dbList('gr:');
     for (const [, v] of grm) if (v && v.id) groups.set(String(v.id), v);
     const gm = await dbList('g:');
@@ -2048,6 +2054,92 @@ function postGroupResults(g) {
   const lines = placed.map(s => `${MEDALS[s.place - 1] || '🏅'} ${who(s)} <b>+${pts(s)}</b>`).concat(out.map(s => `❌ ${who(s)} <b>+0</b>`));
   dropStartMsg(g);
   tgApi('sendMessage', { chat_id: g.groupChat, parse_mode: 'HTML', text: T(g.groupChat).result + '\n\n' + lines.join('\n') }).catch(() => {});
+}
+
+/* ================= Апталық рейтинг: тек кездейсоқ ойын, ТОП 30, 1/2/3-орынға VIP =================
+   Апта дүйсенбі 00:00-де (UTC+5) нөлден басталады. Өткен аптаның ТОП 3-і: 7 / 4 / 3 күн VIP. */
+const RK_TZ = 5 * 3600000, RK_DAY = 86400000, RK_WEEK = 7 * RK_DAY;
+const RK_PRIZE = [7, 4, 3];                          // 1/2/3-орын: VIP күні
+const RK_TOP = 30;                                   // рейтингте көрсетілетін ойыншы саны
+const RK_MIN_MOVES = 8;                              // жүріс осыдан аз болса ұпай берілмейді (ойын бастап, бірден шығып кету арқылы ұпай алмау үшін)
+const RK_DAILY_MAX = 25;                             // бір күнде ұпай беретін ойын саны (шектеу)
+const RK_PTS = { 2: [10, 0], 3: [15, 6, 0], 4: [20, 10, 5, 0] };   // ойыншы санына қарай орын ұпайы
+let rkState = { week: null };
+let rkCache = {};
+const rkWeekIdx = (t = Date.now()) => Math.floor((t + RK_TZ - 4 * RK_DAY) / RK_WEEK);
+const rkWeekEnd = (idx = rkWeekIdx()) => (idx + 1) * RK_WEEK + 4 * RK_DAY - RK_TZ;
+
+function rkTop(kind, week, limit) {
+  const out = [];
+  for (const p of profiles.values()) {
+    const pts = kind === 'all' ? (p.rkAll || 0) : (p.rkWeek === week ? (p.rkPts || 0) : 0);
+    if (pts > 0 && !p.blocked) out.push({ id: p.id, name: p.name, avatar: p.avatar || null, vip: isVip(p), pts, at: kind === 'all' ? (p.rkAllAt || 0) : (p.rkAt || 0) });
+  }
+  out.sort((a, b) => b.pts - a.pts || a.at - b.at);   // тең болса, ұпайға бұрын жеткен жоғары
+  return limit ? out.slice(0, limit) : out;
+}
+
+const RK_MSG = {
+  kk: (pl, d) => `🏆 Апталық рейтингте ${pl}-орын алдыңыз!\n\n👑 Сізге ${d} күнге VIP берілді. Құттықтаймыз!`,
+  uz: (pl, d) => `🏆 Haftalik reytingda ${pl}-o‘rinni oldingiz!\n\n👑 Sizga ${d} kunlik VIP berildi. Tabriklaymiz!`,
+  ru: (pl, d) => `🏆 Вы заняли ${pl}-е место в недельном рейтинге!\n\n👑 Вам выдан VIP на ${d} дн. Поздравляем!`
+};
+function rkGiveVip(p, place, days) {
+  p.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + days * RK_DAY;   // рефералдарды тиімейміз
+  saveProfile(p);
+  sendMe(p.id);
+  const f = RK_MSG[langOf(p)] || RK_MSG.kk;
+  tgApi('sendMessage', { chat_id: p.id, text: f(place, days) }).catch(() => {});
+}
+
+// Апта ауысты ма? Ауысса: өткен аптаның ТОП 3-іне VIP береміз (бір рет)
+function rkRoll() {
+  const cur = rkWeekIdx();
+  if (rkState.week === cur) return;
+  const prev = rkState.week;
+  const top = prev == null ? [] : rkTop('wk', prev, 3);
+  rkState.week = cur;
+  rkState.last = top.map((e, i) => ({ id: e.id, name: e.name, pts: e.pts, days: RK_PRIZE[i] }));
+  dbPut('cfg:rk', rkState);                          // алдымен сақтаймыз: екі рет берілмесін
+  rkCache = {};
+  top.forEach((e, i) => { const p = profiles.get(e.id); if (p) rkGiveVip(p, i + 1, RK_PRIZE[i]); });
+}
+
+// Ойын біткенде орын бойынша ұпай (тек кездейсоқ ойын: g.ranked)
+function awardRating(g) {
+  rkRoll();
+  const table = RK_PTS[g.seats.length];
+  if (!table || (g.moveSeq || 0) < RK_MIN_MOVES) return;
+  const now = Date.now(), week = rkWeekIdx(now), day = Math.floor((now + RK_TZ) / RK_DAY);
+  g.seats.forEach(s => {
+    s.pts = 0;
+    const p = profiles.get(s.uid);
+    if (!p || s.place == null) return;               // ойыннан шығып кетсе ұпай жоқ
+    let pts = table[s.place - 1] || 0;
+    if (!pts) return;
+    if (p.rkDay !== day) { p.rkDay = day; p.rkDayN = 0; }
+    if (p.rkDayN >= RK_DAILY_MAX) return;
+    p.rkDayN++;
+    if (p.rkWeek !== week) { p.rkWeek = week; p.rkPts = 0; }
+    p.rkPts += pts; p.rkAt = now;
+    p.rkAll = (p.rkAll || 0) + pts; p.rkAllAt = now;
+    s.pts = pts;
+    saveProfile(p);
+  });
+  rkCache = {};
+}
+
+function sendRank(u, tab) {
+  rkRoll();
+  const week = rkWeekIdx();
+  let c = rkCache[tab];
+  if (!c || Date.now() - c.at > 15000) c = rkCache[tab] = { at: Date.now(), all: rkTop(tab, week, 0) };
+  const idx = c.all.findIndex(e => e.id === u.id);
+  const p = profiles.get(u.id);
+  const myPts = !p ? 0 : tab === 'all' ? (p.rkAll || 0) : (p.rkWeek === week ? (p.rkPts || 0) : 0);
+  send(u, { t: 'rank', tab, prize: RK_PRIZE, left: Math.max(0, rkWeekEnd(week) - Date.now()), total: c.all.length,
+    list: c.all.slice(0, RK_TOP).map(e => ({ id: e.id, name: e.name, avatar: e.avatar, vip: e.vip, pts: e.pts })),
+    me: { pos: idx >= 0 ? idx + 1 : 0, pts: myPts } });
 }
 
 const server = http.createServer(async (req, res) => {
