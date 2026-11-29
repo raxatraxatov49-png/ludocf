@@ -150,7 +150,7 @@ const ownsSkin = (p, id) => Boolean(p && SK.byId[id] && (id === 'classic' || isV
 const skinOf = p => (p && ownsSkin(p, p.skin || 'classic') ? (p.skin || 'classic') : 'classic');
 
 function meInfo(p) {
-  return { t: 'me', vip: isVip(p), left: isVip(p) ? p.vipUntil - Date.now() : 0, refs: (p.refs || []).length, need: VIP_REFS, days: VIP_DAYS, pts: p.pts || 0,
+  return { t: 'me', admin: isAdmin(p.id), vip: isVip(p), left: isVip(p) ? p.vipUntil - Date.now() : 0, refs: (p.refs || []).length, need: VIP_REFS, days: VIP_DAYS, pts: p.pts || 0,
     wins: p.wins || 0, games: p.games || 0, skin: skinOf(p), skins: p.skins || [],
     color: Number.isInteger(p.prefColor) ? p.prefColor : -1, theme: THEME_IDS.includes(p.theme) ? p.theme : 'classic' };
 }
