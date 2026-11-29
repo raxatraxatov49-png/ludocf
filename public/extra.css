@@ -705,3 +705,28 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
 #rating .rk-mine{min-height:46px;padding:5px 14px 5px 8px;border-radius:15px}
 #rating .rk-mine .rk-ava{width:32px;height:32px}
 @media (max-height:740px){#rating .rk-row{min-height:40px}}
+
+/* ===== Рейтинг: Шашкамен бірдей өлшемдер (өлшеп алынды: жол 56px, аралық 9px, қойынды 44px) ===== */
+#rating .pg{gap:10px}
+#rating .pghead h1{font-size:26px}
+#rating .pts{padding:7px 15px;font-size:17px}
+#rating .seg{padding:4px;border-radius:18px}
+#rating .seg button{height:36px;padding:0 6px;font-size:15px;border-radius:14px}
+#rating .note{font-size:12.5px;line-height:1.3}
+#rating .rk-prz{padding:10px 12px 8px;border-radius:18px}
+#rating .rk-prz h3{margin:0 0 8px;font-size:15px}
+#rating .rk-prg div{padding:8px 2px;gap:3px;border-radius:13px}
+#rating .rk-prg em{font-size:20px}
+#rating .rk-prg b{font-size:13.5px}
+#rating .rk-prz p{margin:7px 0 0;font-size:11.5px}
+#rating .rk-list{gap:9px}
+#rating .rk-row{min-height:56px;padding:0 16px 0 10px;border-radius:18px;gap:12px}
+#rating .rk-ava{width:38px;height:38px;font-size:16px}
+#rating .rk-pos{width:30px;font-size:20px}
+#rating .rk-pos.num{font-size:17px}
+#rating .rk-nm b{font-size:16px}
+#rating .rk-nm small{font-size:12.5px}
+#rating .rk-pt{font-size:17px}
+#rating .rk-mine{min-height:56px;padding:0 16px 0 10px;border-radius:18px}
+#rating .rk-mine .rk-ava{width:38px;height:38px}
+@media (max-height:740px){#rating .rk-row{min-height:50px}#rating .rk-mine{min-height:50px}#rating .rk-list{gap:7px}}
