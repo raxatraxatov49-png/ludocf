@@ -393,3 +393,12 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
 .vn-note{margin:10px 0 0;color:#8c8c94;font-size:13px;line-height:1.45}
 @media (max-height:760px){.vn-note{font-size:12px;line-height:1.35}.vn-btn{padding:13px 12px;font-size:18px}}
 @media (prefers-reduced-motion:reduce){.vn-btn::after{animation:none}}
+
+/* === Премиум тастар (30 ⭐): кубиктің жарқылы және дүкен карточкасы === */
+#game .pcard[data-skin="emerald"] .die{box-shadow:0 0 10px rgba(52,232,158,.65),0 3px 0 #04572f!important}
+#game .pcard[data-skin="ruby"] .die{box-shadow:0 0 10px rgba(255,61,99,.65),0 3px 0 #5a0017!important}
+#game .pcard[data-skin="sakura"] .die{box-shadow:0 0 10px rgba(255,158,196,.7),0 3px 0 #a8456b!important}
+#game .pcard[data-skin="galaxy"] .die{box-shadow:0 0 12px rgba(143,123,255,.75),0 3px 0 #120a40!important}
+#game .pcard[data-skin="diamond"] .die{box-shadow:0 0 12px rgba(198,230,255,.85),0 3px 0 #7f98b3!important}
+.sk.prem{border-color:rgba(244,197,66,.55)!important;box-shadow:0 0 0 1px rgba(244,197,66,.25),0 8px 24px rgba(244,197,66,.12)}
+
