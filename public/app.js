@@ -327,6 +327,7 @@ let pendingRoom = (qs.get('room') || '').toUpperCase();
 { const sp = readStartParam(); if (/^room_/i.test(sp)) pendingRoom = sp.slice(5).toUpperCase(); }
 
 function show(id) {
+  if (id === 'settings' && typeof buildSettings === 'function') buildSettings();   // экран алдын ала жасалады, әйтпесе бірінші басқанда бос көрінеді
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   S.screen = id;
   updNav(); onScreen(id);
@@ -1576,6 +1577,7 @@ function mockInit() {
 let pendingRef = (qs.get('ref') || '').replace(/\D/g, '');
 { const sp = readStartParam(); if (/^ref_\d+$/i.test(sp)) pendingRef = sp.slice(4); }
 
+buildSettings();
 buildBoard();
 applyI18n();
 show('menu');
