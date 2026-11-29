@@ -574,3 +574,14 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
 /* аласа экранда прогресс жолағын жасырып, карточканы одан сайын кішірейтеміз */
 @media (max-height:760px){#menu .vpromo{padding:8px 12px;row-gap:0}.vpr-bar{display:none}.vpr-ic{width:34px;height:34px}}
 @media (max-height:660px){#menu .vpromo{display:none}}
+
+
+/* ===== Ойыншылар тізімі: Шашкадағыдай жасыл «онлайн», кішкентай VIP белгісі, бәрі бір қатарда ===== */
+#players .pl .nm{flex:1 1 0;min-width:0}
+#players .pl .nm b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#players .pl .st{display:block;padding:0;margin:1px 0 0;text-indent:0;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#players .pl .st::before{display:none}
+#players .pl .st.online{color:#34d16a}
+#players .pl .st.game{color:#f4b942}
+#players .pl .pb{flex:none;white-space:nowrap}
+#players .pl.isvip .nm b::after,#players .pl .nm b.vipname::after{margin-left:6px;padding:2px 7px;font-size:10.5px;line-height:1.3;letter-spacing:.5px;vertical-align:1px;box-shadow:0 1px 0 #b98322}
