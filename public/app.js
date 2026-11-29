@@ -10,6 +10,8 @@ if (tg) {
 }
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
+const PREFS = { snd: true, vib: true };   // дыбыс пен діріл баптаулары (осы құрылғыда сақталады)
+try { PREFS.snd = localStorage.getItem('ludo_snd') !== '0'; PREFS.vib = localStorage.getItem('ludo_vib') !== '0'; } catch (e) { /* ештеңе */ }
 
 /* ---------- Жүктелу экраны (ашылғанда көрсетіледі, сервер жауап бергенде жабылады) ---------- */
 const splashT0 = Date.now();
@@ -209,6 +211,27 @@ const EXTRA5 = {
     sk_diamond: 'Алмаз', sk_diamond_d: 'Алмазные фишки · самые дорогие, переливающийся блеск' }
 };
 Object.keys(EXTRA5).forEach(l => Object.assign(I18N[l], EXTRA5[l]));
+const EXTRA6 = {
+  kk: { navSettings: 'Баптау', setTitle: 'Баптаулар', setColor: 'Ұнайтын түс',
+    setColorN: 'Ойын басталғанда бұл түс сізге беріледі (сізден бұрын қосылған VIP ойыншы алмаған болса). Қайта басып, таңдауды алып тастауға болады.',
+    setTheme: 'Тақта тақырыбы', setThemeN: 'Бұл тақырыпты тек өз экраныңызда көресіз.',
+    th_classic: 'Классикалық', th_dark: 'Қараңғы', th_wood: 'Ағаш', th_marble: 'Мәрмәр', th_neon: 'Неон', th_soon: 'Жаңа тақырып', setSoon: 'Жақында',
+    setSound: 'Дыбыс және діріл', setSnd: 'Дыбыс', setSndD: 'Кубик, жүріс және басқа дыбыстар', setVib: 'Діріл', setVibD: 'Түймелер мен оқиғаларда діріл',
+    setVipOnly: 'Бұл — тек VIP үшін 👑' },
+  uz: { navSettings: 'Sozlamalar', setTitle: 'Sozlamalar', setColor: 'Sevimli rang',
+    setColorN: 'O‘yin boshlanganda bu rang sizga beriladi (sizdan oldin qo‘shilgan VIP o‘yinchi olmagan bo‘lsa). Qayta bossangiz, tanlov bekor bo‘ladi.',
+    setTheme: 'Taxta mavzusi', setThemeN: 'Bu mavzuni faqat o‘z ekraningizda ko‘rasiz.',
+    th_classic: 'Klassik', th_dark: 'Qorong‘i', th_wood: 'Yog‘och', th_marble: 'Marmar', th_neon: 'Neon', th_soon: 'Yangi mavzu', setSoon: 'Tez orada',
+    setSound: 'Ovoz va tebranish', setSnd: 'Ovoz', setSndD: 'Kubik, yurish va boshqa ovozlar', setVib: 'Tebranish', setVibD: 'Tugma va hodisalarda tebranish',
+    setVipOnly: 'Bu faqat VIP uchun 👑' },
+  ru: { navSettings: 'Настройки', setTitle: 'Настройки', setColor: 'Любимый цвет',
+    setColorN: 'Этот цвет достанется вам в начале игры (если его не занял VIP-игрок, зашедший раньше). Нажмите ещё раз, чтобы снять выбор.',
+    setTheme: 'Тема доски', setThemeN: 'Эту тему видите только вы на своём экране.',
+    th_classic: 'Классика', th_dark: 'Тёмная', th_wood: 'Дерево', th_marble: 'Мрамор', th_neon: 'Неон', th_soon: 'Новая тема', setSoon: 'Скоро',
+    setSound: 'Звук и вибрация', setSnd: 'Звук', setSndD: 'Кубик, ходы и другие звуки', setVib: 'Вибрация', setVibD: 'Вибрация при событиях',
+    setVipOnly: 'Только для VIP 👑' }
+};
+Object.keys(EXTRA6).forEach(l => Object.assign(I18N[l], EXTRA6[l]));
 const pickLang = c => { c = String(c || '').slice(0, 2).toLowerCase(); return I18N[c] ? c : null; };
 let lang = pickLang(localStorage.getItem('ludo_lang')) || pickLang(qs.get('lang')) ||
   pickLang(tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || 'kk';
@@ -226,6 +249,7 @@ const SFX = (() => {
   let ctx = null, NB = null, master = null;
   const rnd = (a, b) => a + Math.random() * (b - a);
   function ready() {
+    if (!PREFS.snd) return false;
     try {
       if (ctx && ctx.state === 'closed') { ctx = null; master = null; }
       if (!ctx) {
@@ -306,7 +330,7 @@ function toast(text, bottom) {
   clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hidden'), 2600);
 }
 const send = o => { if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify(o)); };
-function haptic(kind) { try { if (tg && tg.platform === 'android') return; tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(kind); } catch (e) {} }   // Android-та діріл өшірулі
+function haptic(kind) { try { if (!PREFS.vib || (tg && tg.platform === 'android')) return; tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(kind); } catch (e) {} }   // Android-та діріл өшірулі
 
 /* ---------- Тақта геометриясы ---------- */
 const C  = ['#e8192c', '#0a9a3f', '#f5c800', '#27a2f4'];   // қызыл, жасыл, сары, көк (ұяшық/карточка)
@@ -346,46 +370,91 @@ const starPts = (cx, cy, R, r) => {
 };
 
 /* Ludo King стиліндегі жалпақ, ашық тақта */
-function buildBoard() {
-  const G = '#3a3a3a';
+/* ---------- Тақта тақырыптары (тек өз экранымызда көрінеді) ---------- */
+const BOARD_THEMES = ['classic', 'dark', 'wood', 'marble', 'neon'];
+const TEX = {
+  wood: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.085" numOctaves="4" seed="3"/><feColorMatrix values="0 0 0 0 .33 0 0 0 0 .18 0 0 0 0 .06 0 1.9 0 0 -.62"/></filter><rect width="600" height="600" fill="#dcb67b"/><rect width="600" height="600" filter="url(#f)" opacity=".85"/><path d="M0 150H600M0 300H600M0 450H600" stroke="#6b4522" stroke-opacity=".35" stroke-width="2"/></svg>',
+  marble: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence type="turbulence" baseFrequency="0.007 0.011" numOctaves="5" seed="11"/><feColorMatrix values="0 0 0 0 .36 0 0 0 0 .4 0 0 0 0 .52 -9 0 0 0 3.1"/></filter><rect width="600" height="600" fill="#f4f5f9"/><rect width="600" height="600" filter="url(#f)" opacity=".85"/></svg>'
+};
+const texImg = k => `<image href="data:image/svg+xml,${encodeURIComponent(TEX[k])}" width="15" height="15" preserveAspectRatio="none"/>`;
+const BOARD_STYLE = (() => {
+  const dk = ['#d4202f', '#0f9d44', '#d9b400', '#2392d6'];
+  const wd = ['#b3412f', '#4d7a3a', '#c7962b', '#3f6f94'];
+  const mb = ['#a8404a', '#3f7d5c', '#b8963e', '#3f6a9b'];
+  const nn = ['#ff3d5a', '#22f080', '#ffe033', '#2bb6ff'];
+  return {
+    classic: { bg: '#fff', cell: '#fff', G: '#3a3a3a', zone: c => ZC[c], inner: '#fff', dot: c => c === 3 ? C[3] : ZC[c], lane: c => C[c], star: '#fff', starS: '#333', frame: '#222' },
+    dark:    { bg: '#0b0e15', cell: '#151a24', G: '#2d3546', zone: c => dk[c], zoneO: .55, inner: '#0e121a', dot: c => dk[c], lane: c => dk[c], star: '#262e40', starS: '#a3adc6', frame: '#000' },
+    wood:    { bg: '#dcb67b', tex: 'wood', cell: 'rgba(255,244,222,.62)', G: '#7a5530', zone: c => wd[c], zoneO: .92, inner: 'rgba(255,244,222,.78)', dot: c => wd[c], lane: c => wd[c], star: '#fff3d6', starS: '#6b4a28', frame: '#4a301a' },
+    marble:  { bg: '#f2f3f7', tex: 'marble', cell: 'rgba(255,255,255,.72)', G: '#98a0b4', zone: c => mb[c], zoneO: .88, inner: 'rgba(255,255,255,.86)', dot: c => mb[c], lane: c => mb[c], star: '#fff', starS: '#6b7280', frame: '#5b6270' },
+    neon:    { bg: '#050813', cell: '#0a0f22', G: '#1f2a4d', neon: nn, inner: '#05070f', star: 'none', starS: '#8ea0ff', frame: '#3a4a8a' }
+  };
+})();
+
+// Тақта SVG-сы. full=true: негізгі тақта (градиенттер мен тас қабаттары бар), әйтпесе — дүкендегі шағын көрініс
+function boardSVG(key, pre, full) {
+  const T = BOARD_STYLE[key] || BOARD_STYLE.classic;
+  const N = T.neon;
   let h = '<defs>';
-  for (let c = 0; c < 4; c++) {
-    h += `<radialGradient id="ph${c}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${CL[c]}"/><stop offset=".55" stop-color="${C[c]}"/><stop offset="1" stop-color="${CD[c]}"/></radialGradient>` +
-      `<radialGradient id="gl${c}"><stop offset="0" stop-color="${CL[c]}" stop-opacity=".95"/><stop offset="1" stop-color="${C[c]}" stop-opacity="0"/></radialGradient>`;
+  if (full) {
+    for (let c = 0; c < 4; c++) {
+      h += `<radialGradient id="ph${c}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${CL[c]}"/><stop offset=".55" stop-color="${C[c]}"/><stop offset="1" stop-color="${CD[c]}"/></radialGradient>` +
+        `<radialGradient id="gl${c}"><stop offset="0" stop-color="${CL[c]}" stop-opacity=".95"/><stop offset="1" stop-color="${C[c]}" stop-opacity="0"/></radialGradient>`;
+    }
+    h += '<linearGradient id="pin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d929e"/><stop offset=".3" stop-color="#ffffff"/><stop offset=".65" stop-color="#d5d8df"/><stop offset="1" stop-color="#7a7f8b"/></linearGradient>' + extraDefs();
   }
-  h += '<linearGradient id="pin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d929e"/><stop offset=".3" stop-color="#ffffff"/><stop offset=".65" stop-color="#d5d8df"/><stop offset="1" stop-color="#7a7f8b"/></linearGradient>' + extraDefs() + '</defs>';
-  h += '<rect width="15" height="15" fill="#fff"/>';
-
-  // 4 үй: қалың түсті жиек + ақ ішкі шаршы + 4 түсті дөңгелек
+  h += '</defs>';
+  h += `<rect width="15" height="15" fill="${T.bg}"/>` + (T.tex ? texImg(T.tex) : '');
+  const G = T.G;
+  // 4 үй
   ZONES.forEach(([x, y], c) => {
-    h += `<rect x="${x}" y="${y}" width="6" height="6" fill="${ZC[c]}"/>` +
-      `<rect x="${x + 1}" y="${y + 1}" width="4" height="4" fill="#fff" stroke="${G}" stroke-width=".03"/>`;
-    BASE0.forEach(p => {
-      const q = rot(p, c);
-      h += `<circle cx="${q[0]}" cy="${q[1]}" r=".55" fill="${c === 3 ? C[3] : ZC[c]}" stroke="rgba(0,0,0,.28)" stroke-width=".03"/>`;
-    });
+    if (N) {
+      h += `<rect x="${x + .05}" y="${y + .05}" width="5.9" height="5.9" fill="${N[c]}" fill-opacity=".07" stroke="${N[c]}" stroke-opacity=".3" stroke-width=".26"/>` +
+        `<rect x="${x + .05}" y="${y + .05}" width="5.9" height="5.9" fill="none" stroke="${N[c]}" stroke-width=".1"/>` +
+        `<rect x="${x + 1}" y="${y + 1}" width="4" height="4" fill="${T.inner}" stroke="${N[c]}" stroke-opacity=".5" stroke-width=".03"/>`;
+      BASE0.forEach(p => { const q = rot(p, c); h += `<circle cx="${q[0]}" cy="${q[1]}" r=".55" fill="${N[c]}" fill-opacity=".16" stroke="${N[c]}" stroke-width=".07"/>`; });
+    } else {
+      h += `<rect x="${x}" y="${y}" width="6" height="6" fill="${T.zone(c)}"${T.zoneO ? ` fill-opacity="${T.zoneO}"` : ''}/>` +
+        `<rect x="${x + 1}" y="${y + 1}" width="4" height="4" fill="${T.inner}" stroke="${G}" stroke-width=".03"/>`;
+      BASE0.forEach(p => { const q = rot(p, c); h += `<circle cx="${q[0]}" cy="${q[1]}" r=".55" fill="${T.dot(c)}" stroke="rgba(0,0,0,.28)" stroke-width=".03"/>`; });
+    }
   });
-
-  // ақ ұяшықтар (жұқа қара тор)
-  RING.forEach(([x, y]) => { h += `<rect x="${x}" y="${y}" width="1" height="1" fill="#fff" stroke="${G}" stroke-width=".025"/>`; });
+  // ұяшықтар
+  RING.forEach(([x, y]) => { h += `<rect x="${x}" y="${y}" width="1" height="1" fill="${T.cell}" stroke="${G}" stroke-width=".025"/>`; });
+  const lane = (x, y, c) => {
+    if (N) return `<rect x="${x}" y="${y}" width="1" height="1" fill="${N[c]}" fill-opacity=".9" stroke="${N[c]}" stroke-opacity=".35" stroke-width=".16"/>`;
+    return `<rect x="${x}" y="${y}" width="1" height="1" fill="${T.lane(c)}" stroke="${G}" stroke-width=".025"/>`;
+  };
   for (let c = 0; c < 4; c++) {
     const [sx, sy] = RING[START[c]];
-    h += `<rect x="${sx}" y="${sy}" width="1" height="1" fill="${C[c]}" stroke="${G}" stroke-width=".025"/>`;
-    COL0.forEach(p => { const q = rot(p, c); h += `<rect x="${q[0] - .5}" y="${q[1] - .5}" width="1" height="1" fill="${C[c]}" stroke="${G}" stroke-width=".025"/>`; });
+    h += lane(sx, sy, c);
+    COL0.forEach(p => { const q = rot(p, c); h += lane(q[0] - .5, q[1] - .5, c); });
   }
   // орталық үшбұрыштар
   [['6,6 6,9 7.5,7.5', 0], ['6,6 9,6 7.5,7.5', 1], ['9,6 9,9 7.5,7.5', 2], ['6,9 9,9 7.5,7.5', 3]].forEach(([pts, c]) => {
-    h += `<polygon points="${pts}" fill="${C[c]}"/>`;
+    h += `<polygon points="${pts}" fill="${N ? N[c] : T.lane(c)}"${N ? ' fill-opacity=".9"' : ''}/>`;
   });
-  // контурлы жұлдыздар
-  SAFE_STARS.forEach(i => { const [x, y] = RING[i]; h += `<polygon points="${starPts(x + .5, y + .5, .4, .17)}" fill="#fff" stroke="#333" stroke-width=".04" stroke-linejoin="round"/>`; });
-  // жұқа көрсеткілер
+  // жұлдыздар
+  SAFE_STARS.forEach(i => { const [x, y] = RING[i]; h += `<polygon points="${starPts(x + .5, y + .5, .4, .17)}" fill="${T.star}" stroke="${T.starS}" stroke-width=".04" stroke-linejoin="round"/>`; });
+  // көрсеткілер
   for (let c = 0; c < 4; c++) {
-    h += `<path d="M.2 7.5H.82M.56 7.24L.82 7.5L.56 7.76" fill="none" stroke="${C[c]}" stroke-width=".05" stroke-linecap="round" stroke-linejoin="round" transform="rotate(${c * 90} 7.5 7.5)"/>`;
+    h += `<path d="M.2 7.5H.82M.56 7.24L.82 7.5L.56 7.76" fill="none" stroke="${N ? N[c] : T.lane ? T.lane(c) : C[c]}" stroke-width=".05" stroke-linecap="round" stroke-linejoin="round" transform="rotate(${c * 90} 7.5 7.5)"/>`;
   }
-  h += `<rect width="15" height="15" fill="none" stroke="#222" stroke-width=".08"/><g id="medals"></g><g id="fx"></g><g id="toks"></g>`;
-  $('board').innerHTML = h;
+  h += `<rect width="15" height="15" fill="none" stroke="${T.frame}" stroke-width=".08"/>`;
+  if (full) h += '<g id="medals"></g><g id="fx"></g><g id="toks"></g>';
+  return h;
 }
+// Қолданылатын тақырып: VIP болмаса — әрқашан классикалық
+const themeNow = () => (S.info && S.info.vip && BOARD_THEMES.includes(S.info.theme)) ? S.info.theme : 'classic';
+function buildBoard() {
+  S.boardTheme = themeNow();
+  Object.keys(tokEls).forEach(k => delete tokEls[k]);   // тақта қайта салынғанда ескі тас элементтері тасталады
+  $('board').innerHTML = boardSVG(S.boardTheme, '', true);
+}
+// Ойыннан тыс кезде тақырып өзгерсе, тақтаны қайта саламыз
+function ensureTheme() { if (S.screen !== 'game' && S.boardTheme !== themeNow()) buildBoard(); }
+
+
 
 /* ---------- Фишкалар: күміс «пин» + түсті шар + қызыл-қоңыр сақина ---------- */
 const tokEls = {};
@@ -963,6 +1032,7 @@ function onMsg(m) {
       break;
     case 'me': applyMe(m); break;
     case 'invoice': openInvoice(m); break;
+    case 'pref_denied': toast(t('setVipOnly')); send({ t: 'me_get' }); break;
     case 'vip_unlocked': toast(t(m.ext ? 'vipExtended' : 'vipUnlocked')); haptic('success'); break;
     case 'sticker': popSticker(m.color, m.e); break;
     case 'kicked':
@@ -1152,7 +1222,17 @@ function headShape(sk, fill, stroke) {
 }
 
 /* ---------- Төменгі мәзір ---------- */
-const NAVS = ['menu', 'vip', 'shop'];
+// «Баптау» түймесі мәзірге кодпен қосылады
+(function addSettingsNav() {
+  const nav = $('nav');
+  if (!nav || nav.querySelector('[data-go="settings"]')) return;
+  const b = document.createElement('button');
+  b.dataset.go = 'settings';
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span data-i18n="navSettings"></span>';
+  nav.appendChild(b);
+  try { window.dispatchEvent(new Event('resize')); } catch (e) { /* ештеңе */ }
+})();
+const NAVS = ['menu', 'vip', 'shop', 'settings'];
 function updNav() {
   $('nav').classList.toggle('hidden', !NAVS.includes(S.screen));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === S.screen));
@@ -1160,8 +1240,95 @@ function updNav() {
 function onScreen(id) {
   if (id === 'vip') { send({ t: 'me_get' }); renderVip(); }
   if (id === 'shop') { send({ t: 'me_get' }); renderShop(); }
+  if (id === 'settings') { send({ t: 'me_get' }); renderSettings(); }
+  if (id !== 'game') ensureTheme();
 }
 document.querySelectorAll('#nav button').forEach(b => { b.onclick = () => show(b.dataset.go); });
+
+
+/* ---------- Баптаулар экраны: ұнайтын түс, тақта тақырыбы, дыбыс пен діріл ---------- */
+function buildSettings() {
+  if ($('settings')) return;
+  const sec = document.createElement('section');
+  sec.className = 'screen navscr';
+  sec.id = 'settings';
+  sec.innerHTML = '<div class="pg st"><h1 class="st-h" id="stH"></h1>' +
+    '<div class="st-card"><div class="st-t"><b id="stColT"></b><i class="st-vip">VIP</i></div><div class="st-cols" id="stCols"></div><p class="st-n" id="stColN"></p></div>' +
+    '<div class="st-card"><div class="st-t"><b id="stThT"></b><i class="st-vip">VIP</i></div><div class="st-themes" id="stThemes"></div><p class="st-n" id="stThN"></p></div>' +
+    '<div class="st-card"><div class="st-t"><b id="stSndT"></b></div><div id="stRows"></div></div></div>';
+  ($('vip') ? $('vip').parentNode : document.body).appendChild(sec);
+}
+const thPrev = {};
+function renderSettings() {
+  buildSettings();
+  const info = S.info || { vip: false, color: -1, theme: 'classic' };
+  const vip = Boolean(info.vip);
+  const lockMsg = () => { toast(t('setVipOnly')); haptic('warning'); setTimeout(() => show('vip'), 700); };
+  $('stH').textContent = t('setTitle');
+  $('stColT').textContent = t('setColor');
+  $('stColN').textContent = t('setColorN');
+  $('stThT').textContent = t('setTheme');
+  $('stThN').textContent = t('setThemeN');
+  $('stSndT').textContent = t('setSound');
+
+  // ұнайтын түс
+  const cols = $('stCols'); cols.innerHTML = '';
+  [0, 1, 2, 3].forEach(c => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'st-dot' + (vip && info.color === c ? ' on' : '') + (vip ? '' : ' lock');
+    b.style.background = `radial-gradient(circle at 35% 30%, ${CL[c]}, ${C[c]} 55%, ${CD[c]})`;
+    b.onclick = () => {
+      if (!vip) return lockMsg();
+      const nv = info.color === c ? -1 : c;
+      info.color = nv; send({ t: 'pref_set', color: nv }); haptic('success'); renderSettings();
+    };
+    cols.appendChild(b);
+  });
+
+  // тақта тақырыбы
+  const box = $('stThemes'); box.innerHTML = '';
+  const cur = themeNow();
+  BOARD_THEMES.forEach(id => {
+    const locked = id !== 'classic' && !vip;
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'st-th' + (cur === id ? ' on' : '');
+    if (!thPrev[id]) thPrev[id] = '<svg viewBox="0 0 15 15" aria-hidden="true">' + boardSVG(id, 'th_' + id + '_', false) + '</svg>';
+    el.innerHTML = '<div class="st-pv">' + thPrev[id] + (locked ? '<em class="st-lk">VIP</em>' : '') + '</div><span>' + t('th_' + id) + '</span>';
+    el.onclick = () => {
+      if (locked) return lockMsg();
+      info.theme = id; send({ t: 'pref_set', theme: id }); haptic('success'); ensureTheme(); renderSettings();
+    };
+    box.appendChild(el);
+  });
+  const soon = document.createElement('div');
+  soon.className = 'st-th soon';
+  soon.innerHTML = '<div class="st-pv"><b>?</b><small>' + t('setSoon') + '</small></div><span>' + t('th_soon') + '</span>';
+  box.appendChild(soon);
+
+  // дыбыс пен діріл
+  const rows = $('stRows'); rows.innerHTML = '';
+  const mk = (key, title, desc, on, fn) => {
+    const r = document.createElement('div');
+    r.className = 'st-row';
+    r.innerHTML = '<div class="st-rt"><b>' + title + '</b><span>' + desc + '</span></div><button type="button" class="st-sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '"><i></i></button>';
+    r.querySelector('button').onclick = () => { fn(); renderSettings(); };
+    rows.appendChild(r);
+  };
+  mk('snd', t('setSnd'), t('setSndD'), PREFS.snd, () => {
+    PREFS.snd = !PREFS.snd;
+    try { localStorage.setItem('ludo_snd', PREFS.snd ? '1' : '0'); } catch (e) { /* ештеңе */ }
+    if (PREFS.snd) { try { SFX.roll(); } catch (e) { /* ештеңе */ } }
+  });
+  if (!(tg && tg.platform === 'android')) {   // Android-та діріл бұрыннан өшірулі
+    mk('vib', t('setVib'), t('setVibD'), PREFS.vib, () => {
+      PREFS.vib = !PREFS.vib;
+      try { localStorage.setItem('ludo_vib', PREFS.vib ? '1' : '0'); } catch (e) { /* ештеңе */ }
+      if (PREFS.vib) haptic('success');
+    });
+  }
+}
 
 /* ---------- Профиль / ұпай ақпараты ---------- */
 S.info = null; S.catalog = []; S.finFor = null;
@@ -1175,6 +1342,8 @@ function applyMe(info) {
   $('meName').classList.toggle('vipname', Boolean(info.vip));
   if (S.screen === 'vip') renderVip();
   if (S.screen === 'shop') renderShop();
+  if (S.screen === 'settings') renderSettings();
+  ensureTheme();
 }
 
 /* ---------- VIP ---------- */
