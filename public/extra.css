@@ -421,3 +421,6 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
 #invB .ib-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffe58a,#e8b04e);transition:width .26s linear}
 @media (prefers-reduced-motion:reduce){#invB{transition:opacity .2s}}
 
+/* === Чат: жылдам эмодзи қатары алынды === */
+.cquick{display:none!important}
+
