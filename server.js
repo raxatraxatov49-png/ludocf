@@ -151,7 +151,8 @@ const skinOf = p => (p && ownsSkin(p, p.skin || 'classic') ? (p.skin || 'classic
 
 function meInfo(p) {
   return { t: 'me', vip: isVip(p), left: isVip(p) ? p.vipUntil - Date.now() : 0, refs: (p.refs || []).length, need: VIP_REFS, days: VIP_DAYS, pts: p.pts || 0,
-    wins: p.wins || 0, games: p.games || 0, skin: skinOf(p), skins: p.skins || [] };
+    wins: p.wins || 0, games: p.games || 0, skin: skinOf(p), skins: p.skins || [],
+    color: Number.isInteger(p.prefColor) ? p.prefColor : -1, theme: THEME_IDS.includes(p.theme) ? p.theme : 'classic' };
 }
 function sendMe(id) { const u = users.get(id), p = profiles.get(id); if (u && p) send(u, meInfo(p)); }
 
@@ -469,16 +470,27 @@ function findGameOf(id) {
   return null;
 }
 
+const THEME_IDS = ['classic', 'dark', 'wood', 'marble', 'neon'];
+const prefColorOf = p => (p && isVip(p) && Number.isInteger(p.prefColor) && p.prefColor >= 0 && p.prefColor <= 3) ? p.prefColor : null;
+
 function startGame(list, ranked) {
-  list = shuffle(list.filter(Boolean)).slice(0, MAX_PLAYERS);
-  if (list.length < 2) return null;
+  const joined = list.filter(Boolean).slice(0, MAX_PLAYERS);   // қосылу ретімен
+  if (joined.length < 2) return null;
+  list = shuffle(joined.slice());
   const colors = L.COLORS_FOR[list.length];
+  // VIP ұнайтын түсін қосылу ретімен алады (бос болса); қалғандарға қалған түстер кездейсоқ беріледі.
+  // Жүріс реті түстердің сағат бағытымен сақталады, бірінші жүретін ойыншы кездейсоқ.
+  const free = new Set(colors), pick = new Map();
+  for (const u of joined) { const pc = prefColorOf(profiles.get(u.id)); if (pc !== null && free.has(pc)) { pick.set(u.id, pc); free.delete(pc); } }
+  const rest = colors.filter(c => free.has(c));
+  let ri = 0;
+  const ordered = list.map(u => ({ u, color: pick.has(u.id) ? pick.get(u.id) : rest[ri++] })).sort((x, y) => colors.indexOf(x.color) - colors.indexOf(y.color));
   const g = {
     id: 'g' + (++gameSeq),
-    seats: list.map((u, i) => { const p = profiles.get(u.id); return { uid: u.id, name: u.name, avatar: u.avatar || null, color: colors[i], auto: false, miss: 0, lives: 3, left: false, shown: rand6(), place: null, pts: 0, vip: isVip(p), skin: skinOf(p) }; }),
+    seats: ordered.map(({ u, color }) => { const p = profiles.get(u.id); return { uid: u.id, name: u.name, avatar: u.avatar || null, color, auto: false, miss: 0, lives: 3, left: false, shown: rand6(), place: null, pts: 0, vip: isVip(p), skin: skinOf(p) }; }),
     ranked: Boolean(ranked), places: [],
     tokens: L.newTokens(colors),
-    turnIdx: 0, phase: 'roll', dice: null, legal: [], rollSeq: 0, rollColor: null, moveSeq: 0, chat: [], sixes: 0,
+    turnIdx: Math.floor(Math.random() * ordered.length), phase: 'roll', dice: null, legal: [], rollSeq: 0, rollColor: null, moveSeq: 0, chat: [], sixes: 0,
     deadline: 0, timer: null, watchers: new Set(), winner: null, reason: null, last: null, at: Date.now(), emptySince: 0
   };
   games.set(g.id, g);
@@ -873,6 +885,22 @@ function handle(u, m) {
       return;
     }
     case 'me_get': case 'shop_get': { const p = profiles.get(u.id); return p && send(u, meInfo(p)); }
+    case 'pref_set': {   // баптаулар: ұнайтын түс пен тақта тақырыбы (екеуі де VIP үшін)
+      const p = profiles.get(u.id);
+      if (!p) return;
+      if (m.color !== undefined) {
+        const c = Number(m.color);
+        if (c === -1) delete p.prefColor;
+        else if (isVip(p) && [0, 1, 2, 3].includes(c)) p.prefColor = c;
+        else return send(u, { t: 'pref_denied' });
+      }
+      if (m.theme !== undefined) {
+        if (THEME_IDS.includes(m.theme) && (m.theme === 'classic' || isVip(p))) p.theme = m.theme;
+        else return send(u, { t: 'pref_denied' });
+      }
+      saveProfile(p);
+      return send(u, meInfo(p));
+    }
     case 'ref': return onRef(u, m.id);
     case 'shop_buy': return void shopBuy(u, m.id).catch(e => console.error('shop:', e && e.message));
     case 'skin_set': {
