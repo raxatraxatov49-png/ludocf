@@ -835,20 +835,42 @@ function plRow(p) {
   return row;
 }
 
+// Шақыру: толық экранды жаппайды, жоғарыдан түсетін шағын хабарландыру карточкасы
+function buildInvB() {
+  if ($('invB')) return;
+  const el = document.createElement('div');
+  el.id = 'invB';
+  el.innerHTML = '<div class="ib-row"><div class="ib-ava" id="ibAva"></div><div class="ib-txt"><b id="ibName"></b><span id="ibText"></span></div><div class="ib-tm" id="ibTm"></div></div>' +
+    '<div class="ib-btns"><button type="button" class="ib-no" id="ibNo"></button><button type="button" class="ib-yes" id="ibYes"></button></div>' +
+    '<div class="ib-bar"><i id="ibBar"></i></div>';
+  document.body.appendChild(el);
+  $('ibYes').onclick = () => { const b = $('invYes'); if (b && b.onclick) b.onclick(); };
+  $('ibNo').onclick = () => { const b = $('invNo'); if (b && b.onclick) b.onclick(); };
+}
 function showInv(m) {
-  S.inv = { from: m.from.id, end: Date.now() + m.ttl * 1000 };
-  setAva($('invAva'), m.from);
-  $('invName').textContent = m.from.name;
-  $('inv').classList.remove('hidden');
+  S.inv = { from: m.from.id, end: Date.now() + m.ttl * 1000, tot: Math.max(1000, m.ttl * 1000) };
+  buildInvB();
+  setAva($('ibAva'), m.from);
+  $('ibName').textContent = m.from.name;
+  $('ibText').textContent = t('invText');
+  $('ibYes').textContent = t('accept');
+  $('ibNo').textContent = t('decline');
+  const b = $('invB'); void b.offsetWidth;
+  b.classList.add('show');
   haptic('warning');
   tickExtra();
 }
-function hideInv() { S.inv = null; $('inv').classList.add('hidden'); }
+function hideInv() { S.inv = null; const b = $('invB'); if (b) b.classList.remove('show'); }
 
 function tickExtra() {
   if (S.inv) {
     const left = Math.ceil((S.inv.end - Date.now()) / 1000);
-    if (left <= 0) hideInv(); else $('invTm').textContent = '0:' + String(left).padStart(2, '0');
+    if (left <= 0) hideInv();
+    else {
+      const s = '0:' + String(left).padStart(2, '0');
+      $('invTm').textContent = s;
+      if ($('ibTm')) { $('ibTm').textContent = s; $('ibBar').style.width = Math.max(0, (S.inv.end - Date.now()) / S.inv.tot * 100) + '%'; }
+    }
   }
   if (S.screen === 'players') {
     document.querySelectorAll('#plList .pb[data-until]').forEach(el => {
