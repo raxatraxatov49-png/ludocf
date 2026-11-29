@@ -476,15 +476,30 @@ const prefColorOf = p => (p && isVip(p) && Number.isInteger(p.prefColor) && p.pr
 function startGame(list, ranked) {
   const joined = list.filter(Boolean).slice(0, MAX_PLAYERS);   // қосылу ретімен
   if (joined.length < 2) return null;
+  const n = joined.length;
+  const baseColors = L.COLORS_FOR[n];
+  // VIP ұнайтын түсін қосылу ретімен алады (бос болса). 2 ойыншыда қарама-қарсы жұп (қызыл+сары немесе жасыл+көк),
+  // 3 ойыншыда кез келген 3 түс болуы мүмкін, сондықтан түстер жиынын таңдаулы түстерге қарай таңдаймыз.
+  // Қалғандарға қалған түстер кездейсоқ беріледі. Жүріс реті түстердің сағат бағытымен сақталады.
+  const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+  const candidates = [baseColors];
+  const addCand = c => { if (!candidates.some(x => sameSet(x, c))) candidates.push(c); };
+  if (n === 2) { addCand([0, 2]); addCand([1, 3]); }
+  else if (n === 3) { [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]].forEach(addCand); }
+  const prefs = joined.map(u => prefColorOf(profiles.get(u.id)));
+  const assign = set => {   // қосылу ретімен: ертерек қосылған ойыншының таңдауы маңыздырақ
+    const free = new Set(set), pick = new Map(); let score = 0;
+    joined.forEach((u, i) => { const pc = prefs[i]; if (pc !== null && free.has(pc)) { pick.set(u.id, pc); free.delete(pc); score += Math.pow(2, joined.length - i); } });
+    return { set, pick, score };
+  };
+  let best = null;
+  for (const c of candidates) { const r = assign(c); if (!best || r.score > best.score) best = r; }   // тең болса, әдепкі жиын қалады
+  const colors = best.set.slice().sort((a, b) => a - b);   // сағат бағыты: қызыл → жасыл → сары → көк
+  const pick = best.pick;
+  const rest = colors.filter(c => ![...pick.values()].includes(c));
   list = shuffle(joined.slice());
-  const colors = L.COLORS_FOR[list.length];
-  // VIP ұнайтын түсін қосылу ретімен алады (бос болса); қалғандарға қалған түстер кездейсоқ беріледі.
-  // Жүріс реті түстердің сағат бағытымен сақталады, бірінші жүретін ойыншы кездейсоқ.
-  const free = new Set(colors), pick = new Map();
-  for (const u of joined) { const pc = prefColorOf(profiles.get(u.id)); if (pc !== null && free.has(pc)) { pick.set(u.id, pc); free.delete(pc); } }
-  const rest = colors.filter(c => free.has(c));
   let ri = 0;
-  const ordered = list.map(u => ({ u, color: pick.has(u.id) ? pick.get(u.id) : rest[ri++] })).sort((x, y) => colors.indexOf(x.color) - colors.indexOf(y.color));
+  const ordered = list.map(u => ({ u, color: pick.has(u.id) ? pick.get(u.id) : rest[ri++] })).sort((x, y) => x.color - y.color);
   const g = {
     id: 'g' + (++gameSeq),
     seats: ordered.map(({ u, color }) => { const p = profiles.get(u.id); return { uid: u.id, name: u.name, avatar: u.avatar || null, color, auto: false, miss: 0, lives: 3, left: false, shown: rand6(), place: null, pts: 0, vip: isVip(p), skin: skinOf(p) }; }),
