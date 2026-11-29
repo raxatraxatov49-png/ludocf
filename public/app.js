@@ -165,27 +165,30 @@ const EXTRA4 = {
   kk: { vipLocked: 'Ludo VIP', vipLockedP: '7 досыңды шақыр — 7 күнге VIP ал', vipActive: 'VIP белсенді', vipActiveP: 'Барлық мүмкіндіктер ашық. Профиліңізде сары түсті VIP белгісі көрінеді.',
     vipProg: 'Шақырылды: {n} / {m}', vipLeft: 'Қалды: {t}', vipFmtD: '{d} күн {h} сағ', vipFmtH: '{h} сағ {m} мин',
     vipInvite: 'Достарды шақыру',
-    vipHow: '7 дос шақырсаң — 7 күнге VIP аласың. Бұрын қосылған достар есептелмейді, санақ 0-ден басталады. 7 күн біткен соң қайтадан 7 дос шақырып, тағы 7 күн ала аласың. Дос сілтемемен ботқа бірінші рет кіріп, «Бастау» басқанда ғана есептеледі.',
+    vipHow: '7 дос шақырсаң — 7 күнге VIP аласың. VIP кезінде де 7 дос шақырсаң, мерзім тағы 7 күнге ұзарады, қалған күндер сақталады. Дос сілтемемен ботқа бірінші рет кіріп, «Бастау» басқанда ғана есептеледі.',
     vp1: 'Ойынды қарағанда чатқа жазу', vp1d: 'Басқалардың ойынын қарап отырып чатты көресіз және жаза аласыз. VIP-сіз көрермендер чатты аша алмайды.',
     vp2: 'Барлық тас түрлері', vp2d: 'Дүкендегі барлық тастар VIP мерзімі бойы ашық.',
     vp3: 'Профильде VIP белгісі', vp3d: 'Ойында және профильде атыңыздың жанында сары түсті VIP белгісі тұрады.',
-    vp4: 'Таңдауыңыз қарсыласқа көрінеді', vp4d: 'Ойында сіз таңдаған тас қарсыластарыңызға көрінеді.' },
+    vp4: 'Таңдауыңыз қарсыласқа көрінеді', vp4d: 'Ойында сіз таңдаған тас қарсыластарыңызға көрінеді.',
+    vp5: 'Мерзімі: 7 күн', vp5d: 'Мерзім біткенде қайта 7 дос шақырып ұзартуға болады. VIP кезінде шақырған достар да есептеледі, қалған күндер жаңасына қосылады.', vipExtended: '👑 VIP ұзартылды!' },
   uz: { vipLocked: 'Ludo VIP', vipLockedP: '7 do‘stingni taklif qil — 7 kunga VIP ol', vipActive: 'VIP faol', vipActiveP: 'Barcha imkoniyatlar ochiq. Profilingizda sariq VIP belgisi ko‘rinadi.',
     vipProg: 'Taklif qilindi: {n} / {m}', vipLeft: 'Qoldi: {t}', vipFmtD: '{d} kun {h} soat', vipFmtH: '{h} soat {m} daq',
     vipInvite: 'Do‘stlarni taklif qilish',
-    vipHow: '7 do‘st taklif qilsang — 7 kunga VIP olasan. Avval qo‘shilgan do‘stlar hisobga olinmaydi, hisob 0 dan boshlanadi. 7 kun tugagach, yana 7 do‘st taklif qilib, yana 7 kun olishing mumkin. Do‘st havola orqali botga birinchi marta kirib, «Start» bossagina hisoblanadi.',
+    vipHow: '7 do‘st taklif qilsang — 7 kunga VIP olasan. VIP vaqtida yana 7 do‘st taklif qilsang, muddat yana 7 kunga uzayadi, qolgan kunlar saqlanadi. Do‘st havola orqali botga birinchi marta kirib, «Start» bossagina hisoblanadi.',
     vp1: 'O‘yin ko‘rganda chatga yozish', vp1d: 'Boshqalarning o‘yinini ko‘rib turib chatni ko‘rasiz va yoza olasiz. VIP bo‘lmagan tomoshabinlar chatni ocha olmaydi.',
     vp2: 'Barcha tosh turlari', vp2d: 'Do‘kondagi barcha toshlar VIP muddati davomida ochiq.',
     vp3: 'Profilda VIP belgisi', vp3d: 'O‘yinda va profilda ismingiz yonida sariq VIP belgisi turadi.',
-    vp4: 'Tanlovingiz raqibga ko‘rinadi', vp4d: 'O‘yinda siz tanlagan tosh raqiblaringizga ko‘rinadi.' },
+    vp4: 'Tanlovingiz raqibga ko‘rinadi', vp4d: 'O‘yinda siz tanlagan tosh raqiblaringizga ko‘rinadi.',
+    vp5: 'Muddati: 7 kun', vp5d: 'Muddat tugagach yana 7 do‘st taklif qilib uzaytirish mumkin. VIP vaqtida taklif qilgan do‘stlar ham hisoblanadi, qolgan kunlar yangisiga qo‘shiladi.', vipExtended: '👑 VIP uzaytirildi!' },
   ru: { vipLocked: 'Ludo VIP', vipLockedP: 'Пригласи 7 друзей — получи VIP на 7 дней', vipActive: 'VIP активен', vipActiveP: 'Все возможности открыты. В профиле виден жёлтый значок VIP.',
     vipProg: 'Приглашено: {n} / {m}', vipLeft: 'Осталось: {t}', vipFmtD: '{d} д {h} ч', vipFmtH: '{h} ч {m} мин',
     vipInvite: 'Пригласить друзей',
-    vipHow: 'Пригласи 7 друзей и получи VIP на 7 дней. Ранее добавленные друзья не учитываются, отсчёт начинается с 0. Когда 7 дней закончатся, можно снова пригласить 7 друзей и получить ещё 7 дней. Засчитывается, только если друг впервые зашёл в бота по твоей ссылке и нажал «Старт».',
+    vipHow: 'Пригласи 7 друзей и получи VIP на 7 дней. Пока VIP активен, ещё 7 друзей продлят его на 7 дней, оставшиеся дни сохраняются. Засчитывается, только если друг впервые зашёл в бота по твоей ссылке и нажал «Старт».',
     vp1: 'Писать в чат при просмотре игры', vp1d: 'Вы видите чат и пишете в него при просмотре игры. Зрители без VIP не могут открыть чат.',
     vp2: 'Все виды фишек', vp2d: 'Все фишки из магазина доступны на срок VIP.',
     vp3: 'Значок VIP в профиле', vp3d: 'В игре и в профиле рядом с именем стоит жёлтый значок VIP.',
-    vp4: 'Ваш выбор виден сопернику', vp4d: 'Выбранные вами фишки видны соперникам в игре.' }
+    vp4: 'Ваш выбор виден сопернику', vp4d: 'Выбранные вами фишки видны соперникам в игре.',
+    vp5: 'Срок: 7 дней', vp5d: 'Когда срок закончится, можно продлить, пригласив ещё 7 друзей. Друзья, приглашённые во время VIP, тоже считаются, оставшиеся дни добавляются к новым.', vipExtended: '👑 VIP продлён!' }
 };
 Object.keys(EXTRA4).forEach(l => Object.assign(I18N[l], EXTRA4[l]));
 const pickLang = c => { c = String(c || '').slice(0, 2).toLowerCase(); return I18N[c] ? c : null; };
@@ -920,7 +923,7 @@ function onMsg(m) {
       break;
     case 'me': applyMe(m); break;
     case 'invoice': openInvoice(m); break;
-    case 'vip_unlocked': toast(t('vipUnlocked')); haptic('success'); break;
+    case 'vip_unlocked': toast(t(m.ext ? 'vipExtended' : 'vipUnlocked')); haptic('success'); break;
     case 'sticker': popSticker(m.color, m.e); break;
     case 'kicked':
       toast(t('kicked')); haptic('error');
@@ -1119,24 +1122,46 @@ function fmtLeft(ms) {
   const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
   return d > 0 ? t('vipFmtD').replace('{d}', d).replace('{h}', h) : t('vipFmtH').replace('{h}', h).replace('{m}', m % 60);
 }
+const VIP_SVG = {
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+  crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+};
+const vsvg = (n, s) => `<svg viewBox="0 0 24 24" width="${s || 22}" height="${s || 22}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VIP_SVG[n]}</svg>`;
+// VIP экраны: тақырып, төменде айналатын мүмкіндіктер тізімі, астында бекітілген прогресс пен түйме
+function buildVip() {
+  const root = $('vip');
+  if (!root || $('vipNew')) return;
+  const el = document.createElement('div');
+  el.id = 'vipNew';
+  el.innerHTML = '<div class="vn-head">' + vsvg('crown', 30) + '<h1>Ludo VIP</h1></div>' +
+    '<div class="vn-scroll"><p class="vn-sub" id="vnSub"></p><ul class="vn-list" id="vnList"></ul></div>' +
+    '<div class="vn-foot"><div class="vn-bar" id="vnBar"></div><div class="vn-cnt" id="vnCnt"></div>' +
+    '<button class="vn-btn" id="vnInv" type="button"></button><p class="vn-note" id="vnNote"></p></div>';
+  root.appendChild(el);
+  $('vnInv').onclick = () => { const b = $('btnVipInv'); if (b && b.onclick) b.onclick(); };   // бұрынғы бөлісу логикасы
+}
 function renderVip() {
+  buildVip();
   const info = S.info || { vip: false, refs: 0, need: 7 };
-  const need = info.need || 7;
-  $('vipCard').classList.toggle('on', Boolean(info.vip));
-  $('vipH').textContent = '👑 ' + t('vipActive');
-  $('vipP').textContent = info.vip ? t('vipActiveP') : t('vipLockedP');
-  $('vipBar').innerHTML = Array.from({ length: need }, (_, i) => `<i class="${i < info.refs ? 'on' : ''}"></i>`).join('');
-  $('vipCnt').textContent = info.vip
-    ? t('vipLeft').replace('{t}', fmtLeft((info.endAt || 0) - Date.now()))
-    : t('vipProg').replace('{n}', Math.min(info.refs, need)).replace('{m}', need);
-  const perks = [['💬', 'vp1'], ['🎲', 'vp2'], ['<span style="font-size:12px;font-weight:900;letter-spacing:.5px;padding:3px 8px;border-radius:999px;background:linear-gradient(180deg,#f9d878,#e8b04e);color:#2a1c00">VIP</span>', 'vp3'], ['👁', 'vp4']];
-  $('vipPerks').innerHTML = perks.map(p => `<li><i>${p[0]}</i><div><b>${t(p[1])}</b><span>${t(p[1] + 'd')}</span></div></li>`).join('');
+  const need = info.need || 7, refs = Math.min(info.refs || 0, need);
+  $('vnSub').textContent = info.vip
+    ? '👑 ' + t('vipActive') + ' · ' + t('vipLeft').replace('{t}', fmtLeft((info.endAt || 0) - Date.now()))
+    : t('vipLockedP');
+  $('vnBar').innerHTML = Array.from({ length: need }, (_, i) => `<i class="${i < refs ? 'on' : ''}"></i>`).join('');
+  $('vnCnt').textContent = t('vipProg').replace('{n}', refs).replace('{m}', need);
+  $('vnInv').textContent = '👥 ' + t('vipInvite');
+  $('vnNote').textContent = t('vipHow');
+  const perks = [['chat', 'vp1'], ['dice', 'vp2'], ['crown', 'vp3'], ['eye', 'vp4'], ['clock', 'vp5']];
+  $('vnList').innerHTML = perks.map(p => `<li><i>${vsvg(p[0])}</i><div><b>${t(p[1])}</b><span>${t(p[1] + 'd')}</span></div></li>`).join('');
 }
 // VIP мерзімі біткенде экранды жаңартамыз
 setInterval(() => {
   const i = S.info;
   if (!i || !i.vip) return;
-  if (i.endAt && Date.now() >= i.endAt) { i.vip = false; i.refs = 0; applyMe(i); send({ t: 'me_get' }); }
+  if (i.endAt && Date.now() >= i.endAt) { i.vip = false; applyMe(i); send({ t: 'me_get' }); }
   else if (S.screen === 'vip') renderVip();
 }, 15000);
 $('btnVipInv').onclick = () => {
