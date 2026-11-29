@@ -608,3 +608,30 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
   #players .pl .st,#players .pl .st *{font-size:10.5px}
   #players .pb{padding:7px 10px;font-size:12.5px}
 }
+
+/* ===== Рейтинг экраны (Шашкадағыдай): сыйлықтар, ТОП 30, менің орным ===== */
+#rating .pg{gap:12px}
+#rating .pghead h1{font-size:30px}
+#rating .pts{font-size:19px;padding:9px 16px}
+#rating .note.rk-how{margin-top:2px;font-size:12.5px;color:#7f84a8}
+.rk-prz{padding:12px 14px 10px;border-radius:20px;border:1px solid rgba(244,197,66,.45);background:linear-gradient(180deg,#1f1a0d,#15120a)}
+.rk-prz h3{margin:0 0 10px;font-size:17px;font-weight:800;color:var(--gold2)}
+.rk-prg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rk-prg div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;background:rgba(255,255,255,.07)}
+.rk-prg em{font-style:normal;font-size:24px;line-height:1}
+.rk-prg b{font-size:14.5px;font-weight:900;color:#fff;white-space:nowrap}
+.rk-prz p{margin:10px 0 0;text-align:center;color:#b9ae85;font-size:12.5px;line-height:1.35}
+.rk-list{display:flex;flex-direction:column;gap:8px}
+.rk-row{display:flex;align-items:center;gap:12px;padding:9px 16px 9px 10px;border-radius:20px;background:#1c1c1c;min-height:62px;box-sizing:border-box}
+.rk-row.r1{background:linear-gradient(90deg,#3b2d0b,#1f1a10 75%)}
+.rk-row.me{outline:1.5px solid rgba(244,197,66,.55)}
+.rk-pos{flex:none;width:34px;text-align:center;font-size:24px;font-weight:900;color:#8a8a8a;line-height:1}
+.rk-pos.num{font-size:20px;color:#b8b8b8}
+.rk-ava{flex:none;width:42px;height:42px;border-radius:50%;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#fff;overflow:hidden}
+.rk-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rk-nm b{font-size:17px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk-nm small{font-size:14px;color:#9a9a9a}
+.rk-row.isvip .rk-nm b{color:var(--gold2)}
+.rk-pt{flex:none;font-size:19px;font-weight:900;color:#fff;white-space:nowrap}
+.rk-mine{position:sticky;bottom:calc(80px + max(10px,env(safe-area-inset-bottom)));z-index:5;margin-top:4px;
+  background:#1d180a;border:1.5px solid rgba(244,197,66,.8);box-shadow:0 8px 24px rgba(0,0,0,.6)}
