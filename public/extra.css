@@ -692,3 +692,16 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
   #rating .rk-prz p,#rating .rk-how{display:none}
   #rating .rk-row{min-height:48px}
 }
+
+/* ===== Рейтинг: профиль жолдары кішірейді (Шашкадағыдай) ===== */
+#rating .rk-list{gap:5px}
+#rating .rk-row{min-height:42px;padding:4px 12px 4px 8px;border-radius:14px;gap:9px}
+#rating .rk-ava{width:30px;height:30px;font-size:13px}
+#rating .rk-pos{width:26px;font-size:17px}
+#rating .rk-pos.num{font-size:15px}
+#rating .rk-nm b{font-size:14px}
+#rating .rk-nm small{font-size:11.5px}
+#rating .rk-pt{font-size:14px}
+#rating .rk-mine{min-height:46px;padding:5px 14px 5px 8px;border-radius:15px}
+#rating .rk-mine .rk-ava{width:32px;height:32px}
+@media (max-height:740px){#rating .rk-row{min-height:40px}}
