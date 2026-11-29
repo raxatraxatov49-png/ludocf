@@ -249,6 +249,29 @@ const EXTRA7 = {
     vp7: 'Выбор темы доски', vp7d: 'Тёмная, дерево, мрамор, неон: меняйте вид доски на своём экране.' }
 };
 Object.keys(EXTRA7).forEach(l => Object.assign(I18N[l], EXTRA7[l]));
+
+/* ---------- Рейтинг: тілдер ---------- */
+const RKX = {
+  kk: { navRank: 'Рейтинг', rkTitle: 'Рейтинг', rkWeek: 'Осы апта', rkAll: 'Барлық уақыт',
+    rkNoteW: '7 күн сайын нөлден басталады · жаңаруға {t} қалды', rkNoteA: 'Барлық уақыттағы ұпай · ТОП 30',
+    rkPrizeT: 'Апталық сыйлықтар', rkDays: '{n} күн VIP', rkPrizeN: 'Апта соңында ТОП 3 ойыншыға VIP автоматты түрде беріледі',
+    rkYou: 'Сіздің орныңыз', rkNone: 'Ұпай жинап, рейтингке кір', rkEmpty: 'Әзірге ұпай жинаған ойыншы жоқ. «Кездейсоқ ойын» ойнап, бірінші бол!',
+    rkHow: 'Ұпай тек «Кездейсоқ ойында» беріледі: 1-орын +20, 2-орын +10, 3-орын +5 (4 ойыншы болса). Ойыншы аз болса, ұпай азырақ. Достармен бөлмеде ойнағанда ұпай берілмейді.',
+    rkD: 'күн', rkH: 'сағ', rkMin: 'мин' },
+  uz: { navRank: 'Reyting', rkTitle: 'Reyting', rkWeek: 'Shu hafta', rkAll: 'Butun vaqt',
+    rkNoteW: 'Har 7 kunda noldan boshlanadi · yangilanishga {t} qoldi', rkNoteA: 'Butun vaqt uchun ball · TOP 30',
+    rkPrizeT: 'Haftalik sovg‘alar', rkDays: '{n} kun VIP', rkPrizeN: 'Hafta oxirida TOP 3 o‘yinchiga VIP avtomatik beriladi',
+    rkYou: 'Sizning o‘rningiz', rkNone: 'Ball to‘plab, reytingga kiring', rkEmpty: 'Hozircha ball to‘plagan o‘yinchi yo‘q. «Tasodifiy o‘yin» o‘ynab, birinchi bo‘ling!',
+    rkHow: 'Ball faqat «Tasodifiy o‘yin»da beriladi: 1-o‘rin +20, 2-o‘rin +10, 3-o‘rin +5 (4 o‘yinchi bo‘lsa). O‘yinchi kam bo‘lsa, ball kamroq. Do‘stlar bilan xonada o‘ynaganda ball berilmaydi.',
+    rkD: 'kun', rkH: 'soat', rkMin: 'daq' },
+  ru: { navRank: 'Рейтинг', rkTitle: 'Рейтинг', rkWeek: 'Эта неделя', rkAll: 'За всё время',
+    rkNoteW: 'Каждые 7 дней с нуля · до обновления {t}', rkNoteA: 'Очки за всё время · ТОП 30',
+    rkPrizeT: 'Награды недели', rkDays: 'VIP на {n} дн.', rkPrizeN: 'В конце недели ТОП 3 автоматически получают VIP',
+    rkYou: 'Ваше место', rkNone: 'Набирайте очки, чтобы попасть в рейтинг', rkEmpty: 'Пока никто не набрал очков. Сыграйте «Случайную игру» и станьте первым!',
+    rkHow: 'Очки даются только в «Случайной игре»: 1 место +20, 2 место +10, 3 место +5 (при 4 игроках). Чем меньше игроков, тем меньше очков. В комнате с друзьями очки не начисляются.',
+    rkD: 'дн.', rkH: 'ч', rkMin: 'мин' }
+};
+Object.keys(RKX).forEach(l => Object.assign(I18N[l], RKX[l]));
 const pickLang = c => { c = String(c || '').slice(0, 2).toLowerCase(); return I18N[c] ? c : null; };
 let lang = pickLang(localStorage.getItem('ludo_lang')) || pickLang(qs.get('lang')) ||
   pickLang(tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || 'kk';
@@ -335,6 +358,7 @@ let pendingRoom = (qs.get('room') || '').toUpperCase();
 { const sp = readStartParam(); if (/^room_/i.test(sp)) pendingRoom = sp.slice(5).toUpperCase(); }
 
 function show(id) {
+  if (id === 'rating' && typeof buildRating === 'function') buildRating();
   if (id === 'settings' && typeof buildSettings === 'function') buildSettings();   // экран алдын ала жасалады, әйтпесе бірінші басқанда бос көрінеді
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   S.screen = id;
@@ -1077,6 +1101,7 @@ function onMsg(m) {
       showStats(m.wins, m.games);
       break;
     case 'me': applyMe(m); break;
+    case 'rank': m.at = Date.now(); (S.rkData = S.rkData || {})[m.tab] = m; if (S.screen === 'rating') renderRating(); break;
     case 'invoice': openInvoice(m); break;
     case 'pref_denied': toast(t('setVipOnly')); send({ t: 'me_get' }); break;
     case 'vip_unlocked': toast(t(m.ext ? 'vipExtended' : 'vipUnlocked')); haptic('success'); break;
@@ -1087,7 +1112,7 @@ function onMsg(m) {
     case 'idle':
       S.room = null; S.queue = null; S.game = null; S.chat = []; S.unread = 0; updBadge(); $('chat').classList.add('hidden');
       $('over').classList.add('hidden'); $('fin').classList.add('hidden'); $('stk').classList.add('hidden');
-      if (!['players', 'vip', 'shop'].includes(S.screen)) { show('menu'); reqPlayers(); }
+      if (!['players', 'vip', 'shop', 'rating'].includes(S.screen)) { show('menu'); reqPlayers(); }
       break;
     case 'players':
       S.players = m; S.playersAt = Date.now(); S.dnd = m.dnd;
@@ -1278,12 +1303,95 @@ function headShape(sk, fill, stroke) {
   nav.appendChild(b);
   try { window.dispatchEvent(new Event('resize')); } catch (e) { /* ештеңе */ }
 })();
-const NAVS = ['menu', 'vip', 'shop', 'settings'];
+
+/* ---------- Рейтинг экраны: ТОП 30, апталық сыйлықтар (VIP) ---------- */
+(function addRatingNav() {
+  const nav = $('nav');
+  if (!nav || nav.querySelector('[data-go="rating"]')) return;
+  const b = document.createElement('button');
+  b.dataset.go = 'rating';
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V11M12 20V4M18 20v-6"/></svg><span data-i18n="navRank"></span>';
+  const first = nav.querySelector('[data-go="menu"]');
+  if (first) first.after(b); else nav.insertBefore(b, nav.firstChild);   // «Ойын» түймесінің дәл соңынан
+  try { window.dispatchEvent(new Event('resize')); } catch (e) { /* ештеңе */ }
+})();
+function buildRating() {
+  if ($('rating')) return;
+  const sec = document.createElement('section');
+  sec.className = 'screen navscr';
+  sec.id = 'rating';
+  sec.innerHTML = '<div class="pg rk"><div class="pghead"><h1 id="rkH"></h1><div class="pts" id="rkMePts"></div></div>' +
+    '<div class="seg" id="rkSeg"><button type="button" data-tab="wk" id="rkTabW"></button><button type="button" data-tab="all" id="rkTabA"></button></div>' +
+    '<p class="note" id="rkNote"></p><div class="rk-prz" id="rkPrz"></div>' +
+    '<div class="rk-list" id="rkList"></div><p class="note rk-how" id="rkHow"></p>' +
+    '<div class="rk-row rk-mine" id="rkMine"></div></div>';
+  ($('vip') ? $('vip').parentNode : document.body).appendChild(sec);
+  sec.querySelectorAll('#rkSeg button').forEach(b => {
+    b.onclick = () => { S.rkTab = b.dataset.tab; renderRating(); send({ t: 'rank_get', tab: S.rkTab }); };
+  });
+}
+function rkLeft(ms) {
+  const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60;
+  return (d ? d + ' ' + t('rkD') + ' ' : '') + (d || h ? h + ' ' + t('rkH') + ' ' : '') + mi + ' ' + t('rkMin');
+}
+function rkAva(p) {
+  const el = document.createElement('div'); el.className = 'rk-ava';
+  plAvatar(el, p);
+  return el;
+}
+function renderRating() {
+  buildRating();
+  const tab = S.rkTab || 'wk';
+  const m = S.rkData && S.rkData[tab];
+  $('rkH').textContent = t('rkTitle');
+  $('rkTabW').textContent = t('rkWeek'); $('rkTabA').textContent = t('rkAll');
+  document.querySelectorAll('#rkSeg button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('rkHow').textContent = t('rkHow');
+  const note = $('rkNote');
+  note.textContent = tab === 'wk' ? t('rkNoteW').replace('{t}', m ? rkLeft(m.left - (Date.now() - m.at)) : '…') : t('rkNoteA');
+  // апталық сыйлықтар
+  const prz = $('rkPrz');
+  prz.classList.toggle('hidden', tab !== 'wk');
+  if (tab === 'wk') {
+    const pr = (m && m.prize) || [7, 4, 3];
+    prz.innerHTML = '<h3>🏆 ' + t('rkPrizeT') + '</h3><div class="rk-prg">' +
+      ['🥇', '🥈', '🥉'].map((e, i) => '<div><em>' + e + '</em><b>👑 ' + t('rkDays').replace('{n}', pr[i]) + '</b></div>').join('') + '</div><p>' + t('rkPrizeN') + '</p>';
+  }
+  $('rkMePts').textContent = '⭐ ' + (m ? m.me.pts : 0);
+  // тізім
+  const box = $('rkList'); box.innerHTML = '';
+  const list = (m && m.list) || [];
+  if (m && !list.length) { const e = document.createElement('p'); e.className = 'note'; e.textContent = t('rkEmpty'); box.appendChild(e); }
+  const myId = S.me && S.me.id;
+  const MED = ['🥇', '🥈', '🥉'];
+  list.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'rk-row' + (i === 0 ? ' r1' : '') + (p.vip ? ' isvip' : '') + (p.id === myId ? ' me' : '');
+    const pos = document.createElement('div'); pos.className = 'rk-pos'; pos.textContent = i < 3 ? MED[i] : String(i + 1);
+    const nm = document.createElement('div'); nm.className = 'rk-nm'; const b = document.createElement('b'); b.textContent = p.name || '—'; nm.appendChild(b);
+    const pt = document.createElement('div'); pt.className = 'rk-pt'; pt.textContent = p.pts + ' ⭐';
+    row.appendChild(pos); row.appendChild(rkAva(p)); row.appendChild(nm); row.appendChild(pt);
+    box.appendChild(row);
+  });
+  // менің орным (төменде бекітілген)
+  const mine = $('rkMine'); mine.innerHTML = '';
+  const meP = { id: myId, name: (S.me && S.me.name) || '', avatar: S.me && S.me.avatar };
+  const pos = document.createElement('div'); pos.className = 'rk-pos num'; pos.textContent = m && m.me.pos ? String(m.me.pos) : '—';
+  const nm = document.createElement('div'); nm.className = 'rk-nm';
+  const b = document.createElement('b'); b.textContent = meP.name; const sm = document.createElement('small'); sm.textContent = m && m.me.pos ? t('rkYou') : t('rkNone');
+  nm.appendChild(b); nm.appendChild(sm);
+  const pt = document.createElement('div'); pt.className = 'rk-pt'; pt.textContent = (m ? m.me.pts : 0) + ' ⭐';
+  mine.appendChild(pos); mine.appendChild(rkAva(meP)); mine.appendChild(nm); mine.appendChild(pt);
+}
+setInterval(() => { if (S.screen === 'rating' && S.rkData && S.rkData.wk && (S.rkTab || 'wk') === 'wk') renderRating(); }, 30000);
+
+const NAVS = ['menu', 'rating', 'vip', 'shop', 'settings'];
 function updNav() {
   $('nav').classList.toggle('hidden', !NAVS.includes(S.screen));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === S.screen));
 }
 function onScreen(id) {
+  if (id === 'rating') { renderRating(); send({ t: 'rank_get', tab: S.rkTab || 'wk' }); }
   if (id === 'vip') { send({ t: 'me_get' }); renderVip(); }
   if (id === 'shop') { send({ t: 'me_get' }); renderShop(); }
   if (id === 'settings') { send({ t: 'me_get' }); renderSettings(); }
