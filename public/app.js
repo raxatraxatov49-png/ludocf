@@ -193,6 +193,14 @@ const EXTRA4 = {
     vp5: 'Срок: 7 дней', vp5d: 'Когда срок закончится, можно продлить, пригласив ещё 7 друзей. Друзья, приглашённые во время VIP, тоже считаются, оставшиеся дни добавляются к новым.', vipExtended: '👑 VIP продлён!' }
 };
 Object.keys(EXTRA4).forEach(l => Object.assign(I18N[l], EXTRA4[l]));
+
+// Бас мәзірдегі VIP ұсыныс карточкасының мәтіндері
+const PROMO = {
+  kk: { promoT: '7 дос — 7 күн VIP', promoOn: 'VIP белсенді', promoWarn: 'VIP жақында бітеді', promoRe: 'Қалды: {t} · қайта ал' },
+  uz: { promoT: '7 do‘st — 7 kun VIP', promoOn: 'VIP faol', promoWarn: 'VIP tez tugaydi', promoRe: 'Qoldi: {t} · qayta ol' },
+  ru: { promoT: '7 друзей — 7 дней VIP', promoOn: 'VIP активен', promoWarn: 'VIP скоро закончится', promoRe: 'Осталось: {t} · продли' }
+};
+Object.keys(PROMO).forEach(l => Object.assign(I18N[l], PROMO[l]));
 const EXTRA5 = {
   kk: { sk_emerald: 'Зүмірет', sk_emerald_d: 'Зүмірет тастар · жасыл гауһар бас, жарқыраған нұр',
     sk_ruby: 'Лағыл', sk_ruby_d: 'Лағыл тастар · қызыл гауһар, от шашқан жарқыл',
@@ -969,11 +977,39 @@ function leaveWatch() {
   show('menu');
 }
 
+/* ---------- Мәзірдегі VIP карточкасы: экранға сыятын ықшам нұсқа ---------- */
+function renderPromo() {
+  const el = $('vipPromo');
+  if (!el) return;
+  const info = S.info;
+  if (!info) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const DAY = 864e5, need = info.need || 7, days = info.days || 7;
+  let cls = 'vpromo', title, sub, tot, on;
+  if (info.vip) {
+    const left = Math.max(0, (info.endAt || 0) - Date.now()), warn = left < DAY;
+    cls += warn ? ' warn' : ' act';
+    title = warn ? t('promoWarn') : t('promoOn');
+    sub = warn ? t('promoRe').replace('{t}', fmtLeft(left)) : t('vipLeft').replace('{t}', fmtLeft(left));
+    tot = days; on = Math.min(days, Math.ceil(left / DAY));
+  } else {
+    title = t('promoT');
+    tot = need; on = Math.min(info.refs || 0, need);
+    sub = t('vipProg').replace('{n}', on).replace('{m}', need);
+  }
+  el.className = cls;
+  el.innerHTML = '<span class="vpr-ic">' + vsvg('crown', 22) + '</span><span class="vpr-tx"><b>' + title + '</b><small>' + sub + '</small></span><span class="vpr-ch">›</span>' +
+    '<span class="vpr-bar">' + Array.from({ length: tot }, (_, i) => '<i' + (i < on ? ' class="on"' : '') + '></i>').join('') + '</span>';
+  el.onclick = () => show('vip');
+}
+setInterval(() => { if (S.screen === 'menu') renderPromo(); }, 10000);
+
 /* ---------- Мәзір ---------- */
 function renderMenu() {
   if (!S.me) return;
   setAva($('meAva'), S.me);
   $('meName').textContent = S.me.name;
+  renderPromo();
 }
 
 function inviteLink() { return S.app ? `https://t.me/${S.bot}/${S.app}?startapp=room_${S.room.code}` : `https://t.me/${S.bot}?startapp=room_${S.room.code}`; }
@@ -1358,6 +1394,7 @@ function applyMe(info) {
   if (S.screen === 'shop') renderShop();
   if (S.screen === 'settings') renderSettings();
   ensureTheme();
+  renderPromo();
 }
 
 /* ---------- VIP ---------- */
