@@ -460,3 +460,13 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
 .st-sw.on{background:linear-gradient(180deg,#ffe58a,#e8b04e)}
 .st-sw.on i{transform:translateX(22px)}
 
+/* === Баптаулар: бірдей өлшем, экранды толық алу === */
+#settings{padding-left:0!important;padding-right:0!important}
+.st{padding:0 12px!important;max-width:520px}
+.st-h{margin-left:6px}
+.st-cols{display:grid;grid-template-columns:repeat(4,1fr);justify-items:center;gap:8px}
+.st-dot{width:56px;height:56px}
+.st-themes{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px}
+.st-th{min-width:0}
+.st-th span{display:flex;align-items:center;justify-content:center;min-height:2.5em;font-size:12.5px;line-height:1.2;overflow-wrap:anywhere}
+
