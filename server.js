@@ -44,6 +44,12 @@ function rand6() {
   for (;;) { globalThis.crypto.getRandomValues(b); if (b[0] < 4294967292) return 1 + (b[0] % 6); }   // 2^32 дейін біркелкі бөлу
 }
 
+// 0..n-1 аралығындағы біркелкі кездейсоқ бүтін сан (crypto, ауытқусыз)
+function randInt(n) {
+  const b = new Uint32Array(1), lim = 4294967296 - (4294967296 % n);
+  for (;;) { globalThis.crypto.getRandomValues(b); if (b[0] < lim) return b[0] % n; }
+}
+
 const VIP_REFS = 7;                                  // VIP алу үшін шақырылатын дос саны
 const VIP_DAYS = 7;                                  // VIP неше күнге беріледі
 const VIP_MS = VIP_DAYS * 24 * 60 * 60 * 1000;
@@ -410,7 +416,7 @@ function broadcastGame(g) {
 
 function shuffle(a) {
   a = a.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
 
@@ -505,7 +511,7 @@ function startGame(list, ranked) {
     seats: ordered.map(({ u, color }) => { const p = profiles.get(u.id); return { uid: u.id, name: u.name, avatar: u.avatar || null, color, auto: false, miss: 0, lives: 3, left: false, shown: rand6(), place: null, pts: 0, vip: isVip(p), skin: skinOf(p) }; }),
     ranked: Boolean(ranked), places: [],
     tokens: L.newTokens(colors),
-    turnIdx: Math.floor(Math.random() * ordered.length), phase: 'roll', dice: null, legal: [], rollSeq: 0, rollColor: null, moveSeq: 0, chat: [], sixes: 0,
+    turnIdx: randInt(ordered.length), phase: 'roll', dice: null, legal: [], rollSeq: 0, rollColor: null, moveSeq: 0, chat: [], sixes: 0,
     deadline: 0, timer: null, watchers: new Set(), winner: null, reason: null, last: null, at: Date.now(), emptySince: 0
   };
   games.set(g.id, g);
@@ -584,10 +590,11 @@ function checkEnd(g) {
 }
 
 // Барлық тасы үйде тұрған ойыншыға ұзақ уақыт алты түспесе, PITY_ROLLS-ші лақтыруда алты кепілделеді
-const PITY_ROLLS = Number(process.env.PITY_ROLLS) || 4;
+const PITY_ROLLS = Number(process.env.PITY_ROLLS) || 5;   // 4 тасы да үйде болса, ең көбі осынша лақтыруда алты кепілделеді
+// Кепіл тек 4 тасы да үйде тұрғанда жұмыс істейді. Бір тас шыққаннан кейін алты түсу мүмкіндігі қалыпты (таза кездейсоқ).
 function stuckAtHome(g, color) {
-  for (let k = 1; k <= 5; k++) if (L.legal(g.tokens, color, k).length) return false;   // 1-5 түссе жүре алмайды
-  return L.legal(g.tokens, color, 6).length > 0;                                       // тек алты түссе шығады
+  const a = g.tokens && g.tokens[color];
+  return Array.isArray(a) && a.length === 4 && a.every(x => x === -1);
 }
 
 function roll(g) {
