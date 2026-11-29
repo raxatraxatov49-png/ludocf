@@ -635,3 +635,23 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
 .rk-pt{flex:none;font-size:19px;font-weight:900;color:#fff;white-space:nowrap}
 .rk-mine{position:sticky;bottom:calc(80px + max(10px,env(safe-area-inset-bottom)));z-index:5;margin-top:4px;
   background:#1d180a;border:1.5px solid rgba(244,197,66,.8);box-shadow:0 8px 24px rgba(0,0,0,.6)}
+
+/* ===== Рейтинг: әдемілеу (Шашкадағыдай) ===== */
+#rating .note{color:#9aa0c4;font-size:14px;line-height:1.35;margin:0}
+#rating .rk-how{align-self:center;padding:7px 16px;border-radius:999px;font-size:13px;font-weight:700;color:#d9c98a;
+  background:rgba(244,197,66,.1);border:1px solid rgba(244,197,66,.28);text-align:center}
+#rating .rk-prg div{padding:12px 4px 10px;gap:6px}
+#rating .rk-prg em{font-size:26px}
+#rating .rk-prg b{font-size:15px;color:var(--gold2)}
+
+/* ===== Рейтинг: ықшам сыйлықтар + менің орным төменде бекітілген (Шашкадағыдай) ===== */
+#rating{padding-bottom:calc(168px + max(10px,env(safe-area-inset-bottom)))}
+.rk-prz{padding:10px 12px 8px;border-radius:18px}
+.rk-prz h3{margin:0 0 8px;font-size:15px}
+.rk-prg{gap:7px}
+#rating .rk-prg div{padding:7px 2px 7px;gap:3px;border-radius:12px}
+#rating .rk-prg em{font-size:20px}
+#rating .rk-prg b{font-size:13px}
+.rk-prz p{margin:7px 0 0;font-size:11.5px}
+.rk-mine{position:fixed;left:16px;right:16px;max-width:448px;margin:0 auto;bottom:calc(80px + max(10px,env(safe-area-inset-bottom)));z-index:5;
+  min-height:58px;padding:8px 16px 8px 10px;background:#1d180a}
