@@ -546,3 +546,31 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
 #fin .fintitle{margin:6px 0 2px;font-size:22px}
 #fin .finpts{margin:0 0 4px;font-size:26px}
 #fin .finhint{margin:4px 0 12px;font-size:13px}
+
+
+/* ===== Бас мәзір: VIP ұсыныс карточкасы (бос орынға сыятын ықшам нұсқа) ===== */
+#menu .vpromo{flex:none;position:relative;display:grid;grid-template-columns:auto 1fr auto;column-gap:12px;row-gap:8px;align-items:center;width:100%;text-align:left;padding:9px 14px 11px;border-radius:22px;
+  color:#fff;font-family:inherit;border:1px solid rgba(244,197,66,.5);background:radial-gradient(120% 120% at 0% 0%,#4a3a10,#17130a 72%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 22px rgba(0,0,0,.55);overflow:hidden;-webkit-tap-highlight-color:transparent}
+#menu .vpromo:active{transform:scale(.985)}
+#menu .vpromo::after{content:"";position:absolute;top:0;bottom:0;width:56px;left:-80px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);transform:skewX(-18deg);animation:vprShine 5s ease-in-out infinite;pointer-events:none}
+@keyframes vprShine{0%,65%{left:-80px}100%{left:120%}}
+.vpr-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#3a2600;background:linear-gradient(180deg,#ffe58a,#e8b04e);box-shadow:0 3px 0 #b98322}
+.vpr-tx{min-width:0}
+.vpr-tx b{display:block;font-size:16px;font-weight:900;line-height:1.2;color:#ffd96a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vpr-tx small{display:block;margin-top:1px;font-size:13px;font-weight:700;line-height:1.25;color:#d8cfae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vpr-ch{font-size:26px;line-height:1;color:#ffd96a}
+.vpr-bar{grid-column:1/-1;display:flex;gap:4px}
+.vpr-bar i{flex:1;height:6px;border-radius:4px;background:rgba(255,255,255,.14)}
+.vpr-bar i.on{background:linear-gradient(90deg,#ffe58a,#e8b04e);box-shadow:0 0 7px rgba(244,197,66,.55)}
+#menu .vpromo.act{border-color:rgba(82,229,144,.45);background:radial-gradient(120% 120% at 0% 0%,#123a24,#0a1710 72%)}
+#menu .vpromo.act .vpr-tx b,#menu .vpromo.act .vpr-ch{color:#7af0ae}
+#menu .vpromo.act .vpr-ic{color:#04210f;background:linear-gradient(180deg,#7af0ae,#25b966);box-shadow:0 3px 0 #127a3f}
+#menu .vpromo.act .vpr-bar i.on{background:linear-gradient(90deg,#7af0ae,#25b966);box-shadow:0 0 7px rgba(60,220,130,.5)}
+#menu .vpromo.warn{border-color:rgba(255,140,60,.6);background:radial-gradient(120% 120% at 0% 0%,#4a2208,#170d06 72%)}
+#menu .vpromo.warn .vpr-tx b,#menu .vpromo.warn .vpr-ch{color:#ffb06a}
+#menu .vpromo.warn .vpr-ic{color:#2a1000;background:linear-gradient(180deg,#ffb06a,#e8702a);box-shadow:0 3px 0 #9c4510}
+#menu .vpromo.warn .vpr-bar i.on{background:linear-gradient(90deg,#ffb06a,#e8702a)}
+/* аласа экранда прогресс жолағын жасырып, карточканы одан сайын кішірейтеміз */
+@media (max-height:760px){#menu .vpromo{padding:8px 12px;row-gap:0}.vpr-bar{display:none}.vpr-ic{width:34px;height:34px}}
+@media (max-height:660px){#menu .vpromo{display:none}}
