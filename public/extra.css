@@ -470,3 +470,79 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
 .st-th{min-width:0}
 .st-th span{display:flex;align-items:center;justify-content:center;min-height:2.5em;font-size:12.5px;line-height:1.2;overflow-wrap:anywhere}
 
+
+/* ===== Шақыру карточкасы: кішірек, ыңғайлы; бас тарту - қызыл, қабылдау - жасыл ===== */
+#invB{padding:10px 12px 12px;border-radius:20px}
+#invB .ib-row{gap:10px}
+#invB .ib-ava{width:40px;height:40px;border-radius:13px;font-size:19px}
+#invB .ib-txt b{font-size:15.5px}
+#invB .ib-txt span{font-size:12.5px;margin-top:1px}
+#invB .ib-tm{padding:4px 8px;border-radius:10px;font-size:13px}
+#invB .ib-btns{gap:8px;margin-top:9px}
+#invB .ib-btns button{flex:1;height:38px;padding:0 8px;border-radius:12px;font-size:13px;font-weight:900;letter-spacing:.04em;line-height:38px;border:0}
+#invB .ib-btns button:active{transform:translateY(2px) scale(.98)}
+#invB .ib-no{background:linear-gradient(180deg,#ff6670,#d92d3d);color:#fff;box-shadow:0 3px 0 #8f1420,0 6px 14px rgba(217,45,61,.28)}
+#invB .ib-yes{background:linear-gradient(180deg,#52e590,#20ab5c);color:#04210f;box-shadow:0 3px 0 #127a3f,0 6px 14px rgba(32,171,92,.3)}
+#invB .ib-no:active,#invB .ib-yes:active{box-shadow:0 1px 0 rgba(0,0,0,.4)}
+#invB .ib-bar{height:3px}
+#invB .ib-bar i{background:linear-gradient(90deg,#52e590,#20ab5c)}
+/* бұрынғы үлкен шақыру терезесіндегі батырмалар да сол түсте */
+#invNo{background:linear-gradient(180deg,#ff6670,#d92d3d)!important;color:#fff!important;border:0!important}
+#invYes{background:linear-gradient(180deg,#52e590,#20ab5c)!important;color:#04210f!important;border:0!important}
+
+/* ===== Ойын аяқталғандағы және орын алғандағы терезелер ===== */
+#over,#fin{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);background:rgba(5,6,16,.62)}
+#over .ovbox,#fin .finbox{width:min(330px,88vw);max-width:100%;box-sizing:border-box;padding:20px 16px 16px;border-radius:28px;text-align:center;
+  background:radial-gradient(120% 70% at 50% 0%,#2b3068 0%,#171a3a 55%,#10122a 100%);
+  border:1px solid rgba(244,197,66,.42);
+  box-shadow:0 22px 60px rgba(0,0,0,.7),0 0 38px rgba(244,197,66,.12),inset 0 1px 0 rgba(255,255,255,.14)}
+#over .ovbox>:first-child:not(#oName){margin:0 0 2px;color:#f4c542;font-size:13px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;opacity:.9}
+#oName{display:block;margin:4px auto 14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:28px;font-weight:900;line-height:1.15}
+#oName:empty{display:none}
+#oName::before{content:"🏆";display:block;font-size:58px;line-height:1.15;filter:drop-shadow(0 6px 14px rgba(244,197,66,.5))}
+#oName::after{content:"";display:block;width:56px;height:4px;margin:8px auto 0;border-radius:4px;background:var(--wc,#e8b04e);box-shadow:0 0 12px var(--wc,#e8b04e)}
+#oMine{display:block;margin:0 0 12px;padding:10px 14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#e9ebff;font-size:16px;font-weight:800}
+#oMine.first{background:linear-gradient(180deg,#ffe58a,#e8b04e);border-color:#ffe58a;color:#3a2600;box-shadow:0 3px 0 #b98322,0 0 18px rgba(244,197,66,.35)}
+#oList{display:flex;flex-direction:column;gap:7px;margin:0 0 14px}
+#oList .orow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.06);box-shadow:inset 4px 0 0 var(--pc,#9aa0c4);text-align:left;font-size:16px}
+#oList .orow.me{background:rgba(244,197,66,.12);outline:1.5px solid rgba(244,197,66,.65);outline-offset:-1.5px}
+#oList .orow .md{width:28px;font-size:22px;text-align:center;flex:none}
+#oList .orow .nn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;color:#fff}
+#oList .orow .pp{flex:none;font-weight:900;color:#ffd96a}
+#oList .orow.lf{opacity:.72}
+#oList .orow.lf .pp{color:#9aa0c4;font-size:13px;font-weight:700}
+#btnOver,#finMenu{display:block;width:100%;height:52px;margin:0;padding:0;border:0;border-radius:18px;font-family:inherit;font-size:16px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#2a1c00;
+  background:linear-gradient(180deg,#ffe58a,#e8b04e);box-shadow:0 4px 0 #b98322,0 10px 24px rgba(232,176,78,.3);-webkit-tap-highlight-color:transparent}
+#btnOver:active,#finMenu:active{transform:translateY(3px);box-shadow:0 1px 0 #b98322,0 4px 10px rgba(232,176,78,.25)}
+#finWatch{display:block;width:100%;height:48px;margin:10px 0 0;padding:0;border-radius:16px;font-family:inherit;font-size:15px;font-weight:800;letter-spacing:.04em;color:#fff;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);-webkit-tap-highlight-color:transparent}
+#finWatch:active{transform:scale(.98);background:rgba(255,255,255,.14)}
+#fin .finbox .finpts{font-size:30px}
+
+/* ===== Ойын аяқталғандағы терезе: одан да ықшам, әдемі түсті батырмалар ===== */
+#over .obox,#fin .obox{width:min(308px,86vw);padding:16px 14px 14px;border-radius:24px;
+  background:linear-gradient(180deg,#252a5c 0%,#161939 48%,#0f1126 100%);
+  border:1px solid rgba(244,197,66,.38);
+  box-shadow:0 18px 50px rgba(0,0,0,.72),0 0 30px rgba(244,197,66,.1),inset 0 1px 0 rgba(255,255,255,.14)}
+#over .otitle{margin:0;font-size:12px;letter-spacing:.22em;color:#f4c542}
+#oName{margin:8px 0 10px;font-size:23px;line-height:1.2;text-shadow:0 0 16px var(--wc,transparent)}
+#oName::before{display:inline-block;margin-right:8px;font-size:32px;line-height:1;vertical-align:-4px;filter:drop-shadow(0 3px 8px rgba(244,197,66,.55))}
+#oName::after{display:none}
+#oMine{margin:0 0 10px;padding:7px 12px;border-radius:14px;font-size:14.5px}
+#oList{gap:6px;margin:0 0 12px}
+#oList .orow{gap:10px;padding:7px 10px;border-radius:13px;font-size:14.5px}
+#oList .orow .md{width:24px;font-size:20px}
+#oList .orow.lf .pp{font-size:12px}
+
+/* батырмалар: негізгі - жасыл-алтын емес, таза алтын; екінші - көк-күлгін; екеуінің де биіктігі ықшам */
+#btnOver,#finMenu,#finWatch{height:46px;margin:0;border-radius:15px;font-size:14.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;border:0;position:relative;overflow:hidden}
+#btnOver::before,#finMenu::before,#finWatch::before{content:"";position:absolute;left:0;right:0;top:0;height:48%;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0));pointer-events:none}
+/* «Мәзірге» - жылы алтын */
+#btnOver,#finMenu{color:#2a1c00;background:linear-gradient(180deg,#ffe58a 0%,#f2bf4a 60%,#e8a63a 100%);box-shadow:0 3px 0 #a9741c,0 8px 18px rgba(240,180,70,.32)}
+/* «Қарап отыру» - көк-күлгін */
+#finWatch{margin:0 0 9px;color:#fff;background:linear-gradient(180deg,#8a7dff 0%,#5b4ee8 60%,#463ad0 100%);box-shadow:0 3px 0 #2b2290,0 8px 18px rgba(91,78,232,.35)}
+#finWatch:active,#btnOver:active,#finMenu:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+#fin .bigmedal{font-size:64px}
+#fin .fintitle{margin:6px 0 2px;font-size:22px}
+#fin .finpts{margin:0 0 4px;font-size:26px}
+#fin .finhint{margin:4px 0 12px;font-size:13px}
