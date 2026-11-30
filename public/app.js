@@ -708,12 +708,12 @@ function syncTeamTags(g) {
   POS.forEach(([x, y], c) => {
     const team = c % 2;
     const ring = document.createElementNS(NS, 'circle');
-    ring.setAttribute('cx', x); ring.setAttribute('cy', y); ring.setAttribute('r', 0.4);
+    ring.setAttribute('cx', x); ring.setAttribute('cy', y); ring.setAttribute('r', 0.38);
     ring.setAttribute('fill', '#fff'); ring.setAttribute('stroke', '#111'); ring.setAttribute('stroke-width', 0.07);
     const tx = document.createElementNS(NS, 'text');
-    tx.setAttribute('x', x); tx.setAttribute('y', y + 0.02);
-    tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('dominant-baseline', 'central');
-    tx.setAttribute('font-size', 0.62); tx.setAttribute('font-weight', 900);
+    tx.setAttribute('x', x); tx.setAttribute('y', y + 0.2);   // әріптің табаны: орта нүктеден шамамен биіктіктің жартысы төмен (iPhone-да dominant-baseline сенімсіз)
+    tx.setAttribute('text-anchor', 'middle');
+    tx.setAttribute('font-size', 0.54); tx.setAttribute('font-weight', 800);
     tx.setAttribute('font-family', 'system-ui,-apple-system,Segoe UI,sans-serif');
     tx.setAttribute('fill', '#111');
     tx.textContent = team === 0 ? 'A' : 'B';
