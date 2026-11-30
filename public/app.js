@@ -1356,7 +1356,7 @@ function renderRating() {
   if (tab === 'wk') {
     const pr = (m && m.prize) || [7, 4, 3];
     prz.innerHTML = '<h3>🏆 ' + t('rkPrizeT') + '</h3><div class="rk-prg">' +
-      ['🥇', '🥈', '🥉'].map((e, i) => '<div><em>' + e + '</em><b>👑 ' + t('rkDays').replace('{n}', pr[i]) + '</b></div>').join('') + '</div><p>' + t('rkPrizeN') + '</p>';
+      ['🥇', '🥈', '🥉'].map((e, i) => '<div><em>' + e + '</em><b>👑 ' + t('rkDays').replace('{n}', pr[i]) + '</b></div>').join('') + '</div><p>' + t('rkPrizeN') + '<br>🎲 ' + t('rkHow') + '</p>';
   }
   $('rkMePts').textContent = '⭐ ' + (m ? m.me.pts : 0);
   // тізім
