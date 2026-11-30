@@ -747,3 +747,13 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
 #rating .rk-mine{min-height:61px;bottom:calc(76px + max(10px,env(safe-area-inset-bottom)))}
 #rating .rk-mine .rk-ava{width:42px;height:42px}
 @media (max-height:740px){#rating .rk-row,#rating .rk-mine{min-height:52px}#rating .rk-ava,#rating .rk-mine .rk-ava{width:36px;height:36px}#rating .rk-list{gap:6px}}
+
+/* ===== Рейтинг: ұпай мен профиль жолдары Шашка скриншотындай (аватар 42, ат 18, ұпай 20) ===== */
+#rating .rk-row{min-height:62px;padding:0 14px 0 12px;gap:12px}
+#rating .rk-pos{width:34px;font-size:16px;line-height:1}
+#rating .rk-pos.num{font-size:17px}
+#rating .rk-ava{width:42px;height:42px}
+#rating .rk-nm b{font-size:18px;font-weight:800}
+#rating .rk-nm small{font-size:14px}
+#rating .rk-pt{font-size:20px;font-weight:900;display:flex;align-items:center;gap:4px}
+#rating .rk-mine{padding:0 14px 0 12px}
