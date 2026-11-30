@@ -550,7 +550,9 @@ function trail(c, a, b) {
 
 function renderTokens(g) {
   const mine = g.seats.find(s => s.id === S.me.id);
-  const canPick = mine && g.turn === mine.color && g.phase === 'move';
+  // команда: серігі шықса (немесе өз 4 тасы біткен болса) сол серіктің тастарымен жүруге болады: жүру құқығы мен түсті сервер береді
+  const mc = g.moveColor != null ? g.moveColor : (mine ? mine.color : -1);
+  const canPick = Boolean(mine) && (g.actor !== undefined ? g.actor === S.me.id : g.turn === mine.color) && g.phase === 'move';
   const items = [];
   for (let c = 0; c < 4; c++) {
     const arr = g.tokens[c];
@@ -571,7 +573,7 @@ function renderTokens(g) {
     el.style.transitionDuration = '';
     el.style.transform = `translate(${x}px,${y}px) scale(${sc})`;
     el._y = y;
-    const can = canPick && it.c === mine.color && g.legal.includes(it.i);
+    const can = canPick && it.c === mc && g.legal.includes(it.i);
     el.classList.toggle('can', Boolean(can));
     el.onclick = null;
     if (can) pick.push({ i: it.i, x, y: y - 0.35 });
@@ -691,18 +693,49 @@ function rollDie(c, v) {
   }, 600);
 }
 
+/* Команда режимі: әр үйдің ішкі бұрышында (ортаға қараған) командасының әрпі: A = 🔴🟡, B = 🟢🔵 */
+function syncTeamTags(g) {
+  const svg = $('board');
+  if (!svg) return;
+  let grp = svg.querySelector('#teamTags');
+  if (g.mode !== 'team') { if (grp) grp.remove(); return; }
+  if (grp) return;                       // бір рет салынады (тақта қайта салынса, келесі renderGame-де қайта қосылады)
+  const NS = 'http://www.w3.org/2000/svg';
+  grp = document.createElementNS(NS, 'g');
+  grp.setAttribute('id', 'teamTags');
+  grp.setAttribute('pointer-events', 'none');
+  const POS = [[5.5, 5.5], [9.5, 5.5], [9.5, 9.5], [5.5, 9.5]];   // қызыл, жасыл, сары, көк үйдің ортаға қараған бұрышы
+  POS.forEach(([x, y], c) => {
+    const team = c % 2;
+    const ring = document.createElementNS(NS, 'circle');
+    ring.setAttribute('cx', x); ring.setAttribute('cy', y); ring.setAttribute('r', 0.4);
+    ring.setAttribute('fill', '#fff'); ring.setAttribute('stroke', '#111'); ring.setAttribute('stroke-width', 0.07);
+    const tx = document.createElementNS(NS, 'text');
+    tx.setAttribute('x', x); tx.setAttribute('y', y + 0.02);
+    tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('dominant-baseline', 'central');
+    tx.setAttribute('font-size', 0.62); tx.setAttribute('font-weight', 900);
+    tx.setAttribute('font-family', 'system-ui,-apple-system,Segoe UI,sans-serif');
+    tx.setAttribute('fill', '#111');
+    tx.textContent = team === 0 ? 'A' : 'B';
+    grp.appendChild(ring); grp.appendChild(tx);
+  });
+  const ref = svg.querySelector('#medals') || svg.querySelector('#toks');
+  if (ref) svg.insertBefore(grp, ref); else svg.appendChild(grp);
+}
 function renderGame(g) {
   S.game = g; S.latest = g;
   if (!g._t0) g._t0 = Date.now();
   S.gameEnd = g._t0 + g.ms;
   syncTokens(g);                         // тас жүру анимациясы осы жерден басталады
-  if (!S.animating) S.shownTurn = g.turn;
+  if (!S.animating) { S.shownTurn = g.turn; S.shownActor = g.actor; }
   // тас толық жүріп біткенше кезек (және кубик) алдыңғы ойыншыда қалады
   const turnC = S.animating && S.shownTurn !== undefined && S.shownTurn !== null ? S.shownTurn : g.turn;
   const dispPhase = S.animating && turnC !== g.turn ? 'wait' : g.phase;
   const mine = g.seats.find(s => s.id === S.me.id);
-  const myTurn = Boolean(mine && g.turn === mine.color);
-  const myTurnShown = Boolean(mine && turnC === mine.color);
+  const isTeam = g.mode === 'team';
+  const shownActor = S.animating && S.shownActor !== undefined ? S.shownActor : g.actor;
+  const myTurn = Boolean(mine && (isTeam ? g.actor === S.me.id : g.turn === mine.color));
+  const myTurnShown = Boolean(mine && (isTeam ? shownActor === S.me.id : turnC === mine.color));
 
   // лақтырылған кубик анимациясы (тек лақтырған адамның кубигінде)
   if (g.rollSeq !== S.rollSeq) {
@@ -732,16 +765,17 @@ function renderGame(g) {
     }
     el.classList.toggle('gone', Boolean(seat.left));
     el.querySelector('.gonemark').textContent = seat.left && seat.place == null ? '🚪 ' + t('leftMark') : seat.place != null ? placeLabel(seat) : '';
-    el.classList.toggle('act', turnC === c && g.winner === null && !seat.left);
+    el.classList.toggle('act', turnC === c && g.winner === null && (!seat.left || (isTeam && Boolean(g.actor))));
     const lives = seat.lives == null ? 3 : seat.lives;
     el.querySelectorAll('.hearts i').forEach((p, i) => p.classList.toggle('on', i < lives));
     el.querySelector('b').textContent = seat.id === S.me.id ? t('you') : seat.name;
     if (!S.dieBusy[c]) setDie(c, seat.dice);
-    el.querySelector('.die').classList.toggle('ready', seat.id === S.me.id && g.turn === c && g.phase === 'roll' && g.winner === null && !S.dieBusy[c] && !S.animating);
+    el.querySelector('.die').classList.toggle('ready', (isTeam ? g.actor === S.me.id : seat.id === S.me.id) && g.turn === c && g.phase === 'roll' && g.winner === null && !S.dieBusy[c] && !S.animating);
   }
 
   $('btnChatG').classList.toggle('lock', Boolean(g.spectator && !(S.info && S.info.vip)));
   renderMedals(g);
+  syncTeamTags(g);
   updStk(g, mine);
 
   const turnSeat = g.seats.find(s => s.color === turnC);
@@ -1641,6 +1675,9 @@ function renderOver(g) {
   $('over').classList.add('ovx');
   const box = $('oList').parentNode; if (box) box.classList.add('ovbox');
   $('oName').textContent = w ? (w.id === S.me.id ? t('you') : w.name) : '';
+  if (g.mode === 'team' && g.winTeam != null) {   // команда: жеңген команда мен оның екі мүшесі
+    $('oName').textContent = (g.winTeam === 0 ? 'A' : 'B') + ' · ' + g.seats.filter(s => s.team === g.winTeam).map(s => s.id === S.me.id ? t('you') : s.name).join(' + ');
+  }
   $('oName').style.color = '';
   $('oName').style.setProperty('--wc', C[g.winner] || '#e8b04e');
   const mine = mineSeat(g), om = $('oMine');
@@ -1655,7 +1692,7 @@ function renderOver(g) {
     const r = document.createElement('div'); r.className = 'orow' + (mine && s.id === mine.id ? ' me' : '') + (s.place == null ? ' lf' : '');
     r.style.setProperty('--pc', CL[s.color] || '#9aa0c4');
     const md = document.createElement('span'); md.className = 'md'; md.textContent = s.place != null ? MEDAL(s.place) : '🚪';
-    const nn = document.createElement('span'); nn.className = 'nn'; nn.textContent = s.id === S.me.id ? t('you') : s.name;
+    const nn = document.createElement('span'); nn.className = 'nn'; nn.textContent = (g.mode === 'team' && s.team != null ? (s.team === 0 ? 'A' : 'B') + ' · ' : '') + (s.id === S.me.id ? t('you') : s.name);
     const pp = document.createElement('span'); pp.className = 'pp';
     pp.textContent = s.place == null ? t('leftMark') : (g.ranked && s.pts ? '+' + s.pts : '');
     r.appendChild(md); r.appendChild(nn); r.appendChild(pp); $('oList').appendChild(r);
