@@ -377,6 +377,14 @@ function startRoom(u) {
 /* ================= Ойын ================= */
 
 const cur = g => g.seats[g.turnIdx];
+// Команда режимінде шығып кеткен (немесе жаны таусылған) ойыншының орнына оның серігі жүреді: екі түстің де кезегін сол ойнайды
+const teamMate = (g, seat) => g.seats.find(s => s !== seat && s.team === seat.team);
+function actorOf(g, seat) {
+  seat = seat || cur(g);
+  if (!seat) return null;
+  if (g.mode === 'team' && seat.left) { const m = teamMate(g, seat); return m && !m.left ? m : null; }
+  return seat.left ? null : seat;
+}
 const seatOf = (g, id) => g.seats.find(s => s.uid === id);
 
 function snapshot(g, spectator) {
@@ -389,7 +397,8 @@ function snapshot(g, spectator) {
     ranked: g.ranked, mode: g.mode || 'std', winTeam: g.winTeam == null ? null : g.winTeam,
     tokens: g.tokens,
     turn: cur(g).color,
-    moveColor: ctrlColor(g, cur(g)),   // команда: серігінің тастарымен жүрсе, сол түс
+    moveColor: ctrlColor(g, cur(g)),
+    actor: (actorOf(g, cur(g)) || {}).uid || null,   // кімнің жүруге құқығы бар (команда: шыққан серіктің орнына)   // команда: серігінің тастарымен жүрсе, сол түс
     phase: g.phase,
     dice: g.dice,
     rollSeq: g.rollSeq,
@@ -555,14 +564,14 @@ function beginTurn(g) {
   g.phase = 'roll';
   g.dice = null;
   g.legal = [];
-  const seat = cur(g);
-  setTimer(g, seat.auto ? AUTO_MS : TURN_MS, () => onTimeout(g));
+  const seat = cur(g), ac = actorOf(g, seat) || seat;
+  setTimer(g, ac.auto ? AUTO_MS : TURN_MS, () => onTimeout(g));
   broadcastGame(g);
 }
 
 function onTimeout(g) {
   if (g.winner !== null) return;
-  const seat = cur(g);
+  const seat = actorOf(g, cur(g)) || cur(g);   // команда: шығып кеткеннің кезегінде жанды серігі жоғалтады
   // 25 секундта жүрмесе: 1 жан кетеді, кезек келесі адамға өтеді
   if (seat.lives == null) seat.lives = 3;
   seat.lives--;
@@ -603,13 +612,14 @@ function finishTeam(g, tm, reason) {
 }
 function checkEndTeam(g) {
   if (g.seats.every(s => s.left)) { destroyGame(g); return true; }
-  const dead = tm => g.seats.some(s => s.team === tm && s.left && !L.won(g.tokens, s.color));
+  // бір ойыншы шықса, команда жалғаса береді (серігі екі түсті де жүргізеді); екеуі де шықса, команда жеңіледі
+  const dead = tm => g.seats.filter(s => s.team === tm).every(s => s.left);
   const d0 = dead(0), d1 = dead(1);
   if (!d0 && !d1) return false;
-  const tm = d0 && d1 ? (teamProg(g, 0) >= teamProg(g, 1) ? 0 : 1) : (d0 ? 1 : 0);
-  finishTeam(g, tm, 'forfeit');
+  finishTeam(g, d0 ? 1 : 0, 'forfeit');
   return true;
 }
+
 function checkEnd(g) {
   if (g.winner !== null) return true;
   if (g.mode === 'team') return checkEndTeam(g);
@@ -655,7 +665,7 @@ function roll(g) {
     setTimer(g, 1300, () => moveToken(g, only));
   } else {
     g.phase = 'move';
-    setTimer(g, seat.auto ? AUTO_MS : TURN_MS, () => onTimeout(g));
+    setTimer(g, (actorOf(g, seat) || seat).auto ? AUTO_MS : TURN_MS, () => onTimeout(g));
   }
   broadcastGame(g);
 }
@@ -687,7 +697,7 @@ function nextTurn(g) {
   g.sixes = 0;
   for (let k = 0; k < g.seats.length; k++) {
     g.turnIdx = (g.turnIdx + 1) % g.seats.length;
-    if (!cur(g).left && cur(g).place == null) break;
+    if (g.mode === 'team' ? Boolean(actorOf(g, cur(g))) : (!cur(g).left && cur(g).place == null)) break;
   }
   beginTurn(g);
 }
@@ -998,7 +1008,7 @@ function handle(u, m) {
       const g = games.get(u.game);
       if (!g) return;
       const seat = seatOf(g, u.id);
-      if (g.phase !== 'roll' || !seat || cur(g) !== seat) return sendGame(u);   // телефон мен сервер күйі сәйкес емес: ағымдағы күйді қайта жіберіп синхрондаймыз
+      if (g.phase !== 'roll' || !seat || actorOf(g, cur(g)) !== seat) return sendGame(u);   // телефон мен сервер күйі сәйкес емес: ағымдағы күйді қайта жіберіп синхрондаймыз
       seat.auto = false; seat.miss = 0;
       return roll(g);
     }
@@ -1006,7 +1016,7 @@ function handle(u, m) {
       const g = games.get(u.game);
       if (!g) return;
       const seat = seatOf(g, u.id);
-      if (g.phase !== 'move' || !seat || cur(g) !== seat || !g.legal.includes(m.i)) return sendGame(u);   // синхрондау
+      if (g.phase !== 'move' || !seat || actorOf(g, cur(g)) !== seat || !g.legal.includes(m.i)) return sendGame(u);   // синхрондау
       seat.auto = false; seat.miss = 0;
       return moveToken(g, m.i);
     }
@@ -1223,6 +1233,10 @@ async function handleUpdate(update) {
       return;
     }
     return openLobby(msg.chat.id, msg.from);
+  }
+  if (cmd === 'exit') {
+    if (msg.chat.type === 'private') { await tgApi('sendMessage', { chat_id: msg.chat.id, text: GT[lang].onlyGroup }); return; }
+    return exitLobby(msg);
   }
   if (cmd !== 'start') return;
   const param = (msg.text.split(/\s+/)[1] || '').trim();
@@ -1914,7 +1928,8 @@ const GT_MODE = {
     notPicker: 'Режимді тек /play жазған адам таңдай алады', teamFull: 'Бұл команда толы',
     teamHint: '<i>4 ойыншы (2 + 2) жиналса, ойын өзі басталады.</i>',
     rndNote: '🎲 Рандом: тастар тақтада кездейсоқ орналасқан.', teamNote: '👥 Серіктестер қарама-қарсы отырады: 🔴🟡 — A, 🟢🔵 — B.',
-    teamWon: l => `🏆 <b>${l} командасы жеңді!</b>`
+    teamWon: l => `🏆 <b>${l} командасы жеңді!</b>`,
+    cmdExit: 'Тіркеуден шығу', exitOk: n => `↩️ ${n} тіркеуден шықты.`, exitNone: 'Сіз тіркеуде жоқсыз.', exitClosed: '🚫 Тіркеу жабылды: ешкім қалмады.'
   },
   ru: {
     modePick: '🎮 <b>Выберите режим игры:</b>', mStd: '👤 Стандарт', mRnd: '🎲 Рандом', mTeam: '👥 Команда',
@@ -1923,7 +1938,8 @@ const GT_MODE = {
     notPicker: 'Режим выбирает только тот, кто написал /play', teamFull: 'Эта команда заполнена',
     teamHint: '<i>Когда соберутся 4 игрока (2 + 2), игра начнётся сама.</i>',
     rndNote: '🎲 Рандом: фишки расставлены на поле случайно.', teamNote: '👥 Партнёры сидят напротив: 🔴🟡 — A, 🟢🔵 — B.',
-    teamWon: l => `🏆 <b>Команда ${l} победила!</b>`
+    teamWon: l => `🏆 <b>Команда ${l} победила!</b>`,
+    cmdExit: 'Выйти из регистрации', exitOk: n => `↩️ ${n} вышел(а) из регистрации.`, exitNone: 'Вы не в регистрации.', exitClosed: '🚫 Регистрация закрыта: никого не осталось.'
   },
   uz: {
     modePick: '🎮 <b>O‘yin rejimini tanlang:</b>', mStd: '👤 Standart', mRnd: '🎲 Random', mTeam: '👥 Komanda',
@@ -1932,12 +1948,13 @@ const GT_MODE = {
     notPicker: 'Rejimni faqat /play yozgan odam tanlaydi', teamFull: 'Bu komanda to‘lgan',
     teamHint: '<i>4 o‘yinchi (2 + 2) yig‘ilsa, o‘yin o‘zi boshlanadi.</i>',
     rndNote: '🎲 Random: toshlar taxtada tasodifiy joylashgan.', teamNote: '👥 Sheriklar qarama-qarshi o‘tiradi: 🔴🟡 — A, 🟢🔵 — B.',
-    teamWon: l => `🏆 <b>${l} komandasi g‘alaba qozondi!</b>`
+    teamWon: l => `🏆 <b>${l} komandasi g‘alaba qozondi!</b>`,
+    cmdExit: 'Ro‘yxatdan chiqish', exitOk: n => `↩️ ${n} ro‘yxatdan chiqdi.`, exitNone: 'Siz ro‘yxatda emassiz.', exitClosed: '🚫 Ro‘yxat yopildi: hech kim qolmadi.'
   }
 };
 Object.keys(GT_MODE).forEach(l => Object.assign(GT[l], GT_MODE[l]));
 const T = chat => GT[groupLang.get(String(chat))] || GT.kk;
-const groupCmds = c => [{ command: 'play', description: GT[c].cmdPlay }, { command: 'reyting', description: GT[c].cmdRating }, { command: 'language', description: GT[c].cmdLang }];
+const groupCmds = c => [{ command: 'play', description: GT[c].cmdPlay }, { command: 'exit', description: GT[c].cmdExit }, { command: 'reyting', description: GT[c].cmdRating }, { command: 'language', description: GT[c].cmdLang }];
 
 const mention = p => `<a href="tg://user?id=${p.id}">${esc(p.name)}</a>`;
 const nameOf = f => ([f.first_name, f.last_name].filter(Boolean).join(' ') || f.username || 'Player').slice(0, 40);
@@ -2049,6 +2066,34 @@ async function openModePick(chat, from) {
     modePicks.delete(chat);
     tgApi('deleteMessage', { chat_id: chat, message_id: pk.mid }).catch(() => {});
   }, LOBBY_TTL);
+}
+
+// /exit: тіркеуде тұрған ойыншы шығып кете алады; ешкім қалмаса, тіркеу бірден жабылады
+async function exitLobby(msg) {
+  const chat = msg.chat.id, t = T(chat), id = String(msg.from.id);
+  const who = mention({ id, name: nameOf(msg.from) });
+  const say = text => tgApi('sendMessage', { chat_id: chat, parse_mode: 'HTML', text }).catch(() => {});
+  const l = lobbies.get(chat);
+  if (!l) {
+    const pk = modePicks.get(chat);                       // режим таңдауды ашқан адам шықса, таңдау жабылады
+    if (pk && pk.host === id) {
+      clearTimeout(pk.timer); modePicks.delete(chat);
+      tgApi('deleteMessage', { chat_id: chat, message_id: pk.mid }).catch(() => {});
+      return say(t.exitOk(who));
+    }
+    return say(t.exitNone);
+  }
+  if (!l.players.some(p => p.id === id)) return say(t.exitNone);
+  l.players = l.players.filter(p => p.id !== id);
+  if (l.teams) delete l.teams[id];
+  if (!l.players.length) {
+    lobbies.delete(chat); clearTimeout(l.timer);
+    tgApi('deleteMessage', { chat_id: chat, message_id: l.mid }).catch(() => {});
+    return say(t.exitClosed);
+  }
+  if (l.host === id) l.host = l.players[0].id;
+  say(t.exitOk(who));
+  tgApi('editMessageText', { chat_id: chat, message_id: l.mid, text: lobbyText(l), parse_mode: 'HTML', reply_markup: lobbyKb(l) }).catch(() => {});
 }
 
 async function modeCb(cb) {
