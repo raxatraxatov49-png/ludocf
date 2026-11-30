@@ -385,10 +385,11 @@ function snapshot(g, spectator) {
     spectator: Boolean(spectator),
     viewers: g.watchers.size,
     id: g.id,
-    seats: g.seats.map(s => ({ color: s.color, id: s.uid, name: s.name, avatar: s.avatar, auto: s.auto, left: s.left, lives: s.lives == null ? 3 : s.lives, dice: s.shown, place: s.place, pts: s.pts, skin: s.skin, vip: s.vip })),
-    ranked: g.ranked,
+    seats: g.seats.map(s => ({ color: s.color, id: s.uid, name: s.name, avatar: s.avatar, auto: s.auto, left: s.left, lives: s.lives == null ? 3 : s.lives, dice: s.shown, place: s.place, pts: s.pts, skin: s.skin, vip: s.vip, team: s.team == null ? null : s.team })),
+    ranked: g.ranked, mode: g.mode || 'std', winTeam: g.winTeam == null ? null : g.winTeam,
     tokens: g.tokens,
     turn: cur(g).color,
+    moveColor: ctrlColor(g, cur(g)),   // команда: серігінің тастарымен жүрсе, сол түс
     phase: g.phase,
     dice: g.dice,
     rollSeq: g.rollSeq,
@@ -482,7 +483,8 @@ function findGameOf(id) {
 const THEME_IDS = ['classic', 'dark', 'wood', 'marble', 'neon'];
 const prefColorOf = p => (p && isVip(p) && Number.isInteger(p.prefColor) && p.prefColor >= 0 && p.prefColor <= 3) ? p.prefColor : null;
 
-function startGame(list, ranked) {
+function startGame(list, ranked, opts) {
+  opts = opts || {};
   const joined = list.filter(Boolean).slice(0, MAX_PLAYERS);   // қосылу ретімен
   if (joined.length < 2) return null;
   const n = joined.length;
@@ -503,17 +505,25 @@ function startGame(list, ranked) {
   };
   let best = null;
   for (const c of candidates) { const r = assign(c); if (!best || r.score > best.score) best = r; }   // тең болса, әдепкі жиын қалады
-  const colors = best.set.slice().sort((a, b) => a - b);   // сағат бағыты: қызыл → жасыл → сары → көк
+  let colors = best.set.slice().sort((a, b) => a - b);   // сағат бағыты: қызыл → жасыл → сары → көк
   const pick = best.pick;
   const rest = colors.filter(c => ![...pick.values()].includes(c));
   list = shuffle(joined.slice());
   let ri = 0;
-  const ordered = list.map(u => ({ u, color: pick.has(u.id) ? pick.get(u.id) : rest[ri++] })).sort((x, y) => x.color - y.color);
+  let ordered = list.map(u => ({ u, color: pick.has(u.id) ? pick.get(u.id) : rest[ri++] })).sort((x, y) => x.color - y.color);
+  if (opts.mode === 'team') {   // команда: 2+2, серіктестер қарама-қарсы отырады (A: 0+2, B: 1+3)
+    const tm = opts.teams || {};
+    const A = shuffle(joined.filter(u => tm[u.id] === 0)), B = shuffle(joined.filter(u => tm[u.id] === 1));
+    if (joined.length !== 4 || A.length !== 2 || B.length !== 2) return null;
+    colors = [0, 1, 2, 3];
+    ordered = [{ u: A[0], color: 0 }, { u: B[0], color: 1 }, { u: A[1], color: 2 }, { u: B[1], color: 3 }];
+    list = joined.slice();
+  }
   const g = {
     id: 'g' + (++gameSeq),
-    seats: ordered.map(({ u, color }) => { const p = profiles.get(u.id); return { uid: u.id, name: u.name, avatar: u.avatar || null, color, auto: false, miss: 0, lives: 3, left: false, shown: rand6(), place: null, pts: 0, vip: isVip(p), skin: skinOf(p) }; }),
-    ranked: Boolean(ranked), places: [],
-    tokens: L.newTokens(colors),
+    seats: ordered.map(({ u, color }) => { const p = profiles.get(u.id); return { uid: u.id, name: u.name, avatar: u.avatar || null, color, auto: false, miss: 0, lives: 3, left: false, shown: rand6(), place: null, pts: 0, vip: isVip(p), skin: skinOf(p), team: opts.mode === 'team' ? L.teamOf(color) : null }; }),
+    ranked: Boolean(ranked), places: [], mode: opts.mode || 'std', winTeam: null,
+    tokens: opts.mode === 'random' ? L.randomTokens(colors) : L.newTokens(colors),
     turnIdx: randInt(ordered.length), phase: 'roll', dice: null, legal: [], rollSeq: 0, rollColor: null, moveSeq: 0, chat: [], sixes: 0,
     deadline: 0, timer: null, watchers: new Set(), winner: null, reason: null, last: null, at: Date.now(), emptySince: 0
   };
@@ -582,8 +592,27 @@ function assignPlace(g, seat) {
 }
 
 // Белсенді ойыншы 1-ге түссе, ол соңғы орынды алады да ойын аяқталады
+// Команда режимі: бір команданың кемінде бір мүшесі (тасы финишке жетпей) шығып кетсе, команда жеңіледі
+function teamProg(g, tm) { return [tm, tm + 2].reduce((a, c) => a + g.tokens[c].reduce((x, v) => x + (v < 0 ? 0 : v), 0), 0); }
+function finishTeam(g, tm, reason) {
+  if (g.winner !== null) return;
+  g.winTeam = tm;
+  g.places = [];
+  g.seats.forEach(s => { s.pts = 0; s.place = s.team === tm ? 1 : 2; if (s.place === 1) g.places.push(s.color); });
+  finish(g, g.places[0], reason);
+}
+function checkEndTeam(g) {
+  if (g.seats.every(s => s.left)) { destroyGame(g); return true; }
+  const dead = tm => g.seats.some(s => s.team === tm && s.left && !L.won(g.tokens, s.color));
+  const d0 = dead(0), d1 = dead(1);
+  if (!d0 && !d1) return false;
+  const tm = d0 && d1 ? (teamProg(g, 0) >= teamProg(g, 1) ? 0 : 1) : (d0 ? 1 : 0);
+  finishTeam(g, tm, 'forfeit');
+  return true;
+}
 function checkEnd(g) {
   if (g.winner !== null) return true;
+  if (g.mode === 'team') return checkEndTeam(g);
   const a = activeSeats(g);
   if (a.length > 1) return false;
   if (a.length === 1) assignPlace(g, a[0]);
@@ -600,10 +629,13 @@ function stuckAtHome(g, color) {
   return Array.isArray(a) && a.length === 4 && a.every(x => x === -1);
 }
 
+// Команда режимі: өз 4 тасы финишке жеткен ойыншы серігінің тастарымен жүре береді
+const ctrlColor = (g, seat) => (g.mode === 'team' && L.won(g.tokens, seat.color)) ? L.partnerOf(seat.color) : seat.color;
+
 function roll(g) {
-  const seat = cur(g);
+  const seat = cur(g), cc = ctrlColor(g, seat);
   let d = rand6();
-  if (stuckAtHome(g, seat.color)) {
+  if (stuckAtHome(g, cc)) {
     if (d === 6) seat.noSix = 0;
     else if ((seat.noSix || 0) + 1 >= PITY_ROLLS) { d = 6; seat.noSix = 0; }
     else seat.noSix = (seat.noSix || 0) + 1;
@@ -613,7 +645,7 @@ function roll(g) {
   g.rollColor = seat.color;
   g.rollSeq++;
   g.sixes = d === 6 ? g.sixes + 1 : 0;
-  g.legal = g.sixes >= 3 ? [] : L.legal(g.tokens, seat.color, d);
+  g.legal = g.sixes >= 3 ? [] : L.legal(g.tokens, cc, d);
   if (!g.legal.length) {                 // жүріс жоқ (немесе қатарынан үш алты): кезек ауысады
     g.phase = 'wait';
     setTimer(g, 1700, () => nextTurn(g));
@@ -630,12 +662,18 @@ function roll(g) {
 
 function moveToken(g, i) {
   if (g.winner !== null) return;
-  const seat = cur(g);
+  const seat = cur(g), cc = ctrlColor(g, seat);
   const d = g.dice;
-  if (!Number.isInteger(i) || !L.legal(g.tokens, seat.color, d).includes(i)) return;
-  const r = L.move(g.tokens, seat.color, i, d);
-  g.last = { color: seat.color, i, from: r.from, to: r.to, captured: r.captured };
+  if (!Number.isInteger(i) || !L.legal(g.tokens, cc, d).includes(i)) return;
+  const r = L.move(g.tokens, cc, i, d);
+  g.last = { color: cc, i, from: r.from, to: r.to, captured: r.captured };
   g.moveSeq++;
+  if (g.mode === 'team') {               // команда: екі серіктестің 8 тасы да финишке жетсе, команда жеңеді
+    const tm = L.teamOf(cc);
+    if (L.won(g.tokens, tm) && L.won(g.tokens, tm + 2)) return finishTeam(g, tm, 'win');
+    if (r.extra) return beginTurn(g);
+    return nextTurn(g);
+  }
   if (L.won(g.tokens, seat.color)) {     // 4 фишка финишке жетті: орын беріледі, қалғандар ойнай береді
     assignPlace(g, seat);
     if (checkEnd(g)) return;
@@ -661,7 +699,7 @@ function recordStats(g, color) {
     const p = profiles.get(s.uid);
     if (!p) return;
     p.games = (p.games || 0) + 1;
-    if (s.color === color) p.wins = (p.wins || 0) + 1;
+    if (g.mode === 'team' ? s.team === g.winTeam : s.color === color) p.wins = (p.wins || 0) + 1;
     saveProfile(p);
     sendMe(s.uid);
   });
@@ -1139,7 +1177,8 @@ async function handleUpdate(update) {
   }
   if (update && update.callback_query) {
     const d = String(update.callback_query.data || '');
-    if (d.startsWith('p:')) return lobbyCb(update.callback_query);
+    if (d.startsWith('pm:')) return modeCb(update.callback_query);
+    if (d.startsWith('p:') || d.startsWith('pt:')) return lobbyCb(update.callback_query);
     if (d.startsWith('gl:')) return groupLangCb(update.callback_query);
     return d.startsWith('l:') ? langCb(update.callback_query) : adminCb(update.callback_query);
   }
@@ -1866,6 +1905,37 @@ const GT = {
     cmdPlay: 'O‘yin boshlash', cmdLang: 'Tilni o‘zgartirish', cmdRating: 'Guruh reytingi'
   }
 };
+/* ---- Режим мәтіндері: Стандарт / Рандом / Команда ---- */
+const GT_MODE = {
+  kk: {
+    modePick: '🎮 <b>Ойын режимін таңдаңыз:</b>', mStd: '👤 Стандарт', mRnd: '🎲 Рандом', mTeam: '👥 Команда',
+    modeName: { std: '👤 Стандарт', random: '🎲 Рандом', team: '👥 Команда' }, modeLine: n => `Режим: ${n}`,
+    teamA: 'A команда', teamB: 'B команда', joinA: 'A командасына қосылу', joinB: 'B командасына қосылу',
+    notPicker: 'Режимді тек /play жазған адам таңдай алады', teamFull: 'Бұл команда толы',
+    teamHint: '<i>4 ойыншы (2 + 2) жиналса, ойын өзі басталады.</i>',
+    rndNote: '🎲 Рандом: тастар тақтада кездейсоқ орналасқан.', teamNote: '👥 Серіктестер қарама-қарсы отырады: 🔴🟡 — A, 🟢🔵 — B.',
+    teamWon: l => `🏆 <b>${l} командасы жеңді!</b>`
+  },
+  ru: {
+    modePick: '🎮 <b>Выберите режим игры:</b>', mStd: '👤 Стандарт', mRnd: '🎲 Рандом', mTeam: '👥 Команда',
+    modeName: { std: '👤 Стандарт', random: '🎲 Рандом', team: '👥 Команда' }, modeLine: n => `Режим: ${n}`,
+    teamA: 'Команда A', teamB: 'Команда B', joinA: 'Вступить в команду A', joinB: 'Вступить в команду B',
+    notPicker: 'Режим выбирает только тот, кто написал /play', teamFull: 'Эта команда заполнена',
+    teamHint: '<i>Когда соберутся 4 игрока (2 + 2), игра начнётся сама.</i>',
+    rndNote: '🎲 Рандом: фишки расставлены на поле случайно.', teamNote: '👥 Партнёры сидят напротив: 🔴🟡 — A, 🟢🔵 — B.',
+    teamWon: l => `🏆 <b>Команда ${l} победила!</b>`
+  },
+  uz: {
+    modePick: '🎮 <b>O‘yin rejimini tanlang:</b>', mStd: '👤 Standart', mRnd: '🎲 Random', mTeam: '👥 Komanda',
+    modeName: { std: '👤 Standart', random: '🎲 Random', team: '👥 Komanda' }, modeLine: n => `Rejim: ${n}`,
+    teamA: 'A komanda', teamB: 'B komanda', joinA: 'A komandaga qo‘shilish', joinB: 'B komandaga qo‘shilish',
+    notPicker: 'Rejimni faqat /play yozgan odam tanlaydi', teamFull: 'Bu komanda to‘lgan',
+    teamHint: '<i>4 o‘yinchi (2 + 2) yig‘ilsa, o‘yin o‘zi boshlanadi.</i>',
+    rndNote: '🎲 Random: toshlar taxtada tasodifiy joylashgan.', teamNote: '👥 Sheriklar qarama-qarshi o‘tiradi: 🔴🟡 — A, 🟢🔵 — B.',
+    teamWon: l => `🏆 <b>${l} komandasi g‘alaba qozondi!</b>`
+  }
+};
+Object.keys(GT_MODE).forEach(l => Object.assign(GT[l], GT_MODE[l]));
 const T = chat => GT[groupLang.get(String(chat))] || GT.kk;
 const groupCmds = c => [{ command: 'play', description: GT[c].cmdPlay }, { command: 'reyting', description: GT[c].cmdRating }, { command: 'language', description: GT[c].cmdLang }];
 
@@ -1918,19 +1988,23 @@ async function groupLangCb(cb) {
 
 /* ---- Тіркеу ---- */
 function lobbyText(l) {
-  const t = T(l.chat);
+  const t = T(l.chat), mode = l.mode || 'std';
   const host = l.players.find(p => p.id === l.host) || l.players[0];
-  return t.title + '\n\n'
-    + l.players.map((p, i) => `${i + 1}. ${mention(p)}`).join('\n')
-    + `\n\n👥 ${l.players.length}/${MAX_PLAYERS}\n` + t.hint(mention(host), MAX_PLAYERS);
+  let body;
+  if (mode === 'team') {
+    const row = tm => l.players.filter(p => l.teams[p.id] === tm).map(p => `👤 ${mention(p)}`).join('\n');
+    body = `<b>${t.teamA}:</b>\n${row(0)}\n\n<b>${t.teamB}:</b>\n${row(1)}\n\n👥 ${l.players.length}/4\n${t.teamHint}`;
+  } else {
+    body = l.players.map((p, i) => `${i + 1}. ${mention(p)}`).join('\n') + `\n\n👥 ${l.players.length}/${MAX_PLAYERS}\n` + t.hint(mention(host), MAX_PLAYERS);
+  }
+  return t.title + '\n' + t.modeLine(t.modeName[mode]) + '\n\n' + body;
 }
-const lobbyKb = chat => ({ inline_keyboard: [[
-  { text: T(chat).join, callback_data: 'p:j' },
-  { text: T(chat).start, callback_data: 'p:s' }
-]] });
+const lobbyKb = l => (l.mode === 'team'
+  ? { inline_keyboard: [[{ text: T(l.chat).joinA, callback_data: 'pt:a' }], [{ text: T(l.chat).joinB, callback_data: 'pt:b' }]] }
+  : { inline_keyboard: [[{ text: T(l.chat).join, callback_data: 'p:j' }, { text: T(l.chat).start, callback_data: 'p:s' }]] });
 
 async function postLobby(l) {
-  const r = await tgApi('sendMessage', { chat_id: l.chat, text: lobbyText(l), parse_mode: 'HTML', reply_markup: lobbyKb(l.chat) });
+  const r = await tgApi('sendMessage', { chat_id: l.chat, text: lobbyText(l), parse_mode: 'HTML', reply_markup: lobbyKb(l) });
   if (r && r.ok && r.result) l.mid = r.result.message_id;
   else console.error('lobby send:', r && r.description);
   return r;
@@ -1953,10 +2027,49 @@ async function openLobby(chat, from) {
   if (l) {
     tgApi('deleteMessage', { chat_id: chat, message_id: l.mid }).catch(() => {});   // таймер қайта қосылмайды: 2 минут тіркеу ашылған сәттен санайды
   } else {
-    l = { chat, host: id, players: [{ id, name: nameOf(from) }], mid: 0, timer: null };
-    l.timer = setTimeout(() => expireLobby(l), LOBBY_TTL);
-    lobbies.set(chat, l);
+    return openModePick(chat, from);   // жаңа ойын: алдымен режим таңдалады (Стандарт / Рандом / Команда)
   }
+  await postLobby(l);
+}
+
+const modePicks = new Map();          // chatId -> { host, mid, timer }
+async function openModePick(chat, from) {
+  const t = T(chat);
+  const old = modePicks.get(chat);
+  if (old) { clearTimeout(old.timer); tgApi('deleteMessage', { chat_id: chat, message_id: old.mid }).catch(() => {}); }
+  const pk = { host: String(from.id), mid: 0, timer: null };
+  modePicks.set(chat, pk);
+  const r = await tgApi('sendMessage', {
+    chat_id: chat, parse_mode: 'HTML', text: t.modePick,
+    reply_markup: { inline_keyboard: [[{ text: t.mStd, callback_data: 'pm:s' }], [{ text: t.mRnd, callback_data: 'pm:r' }], [{ text: t.mTeam, callback_data: 'pm:t' }]] }
+  });
+  if (r && r.ok && r.result) pk.mid = r.result.message_id;
+  pk.timer = setTimeout(() => {
+    if (modePicks.get(chat) !== pk) return;
+    modePicks.delete(chat);
+    tgApi('deleteMessage', { chat_id: chat, message_id: pk.mid }).catch(() => {});
+  }, LOBBY_TTL);
+}
+
+async function modeCb(cb) {
+  const chat = cb.message && cb.message.chat && cb.message.chat.id, t = T(chat);
+  const answer = (text, alert) => tgApi('answerCallbackQuery', { callback_query_id: cb.id, text, show_alert: Boolean(alert) }).catch(() => {});
+  const pk = chat && modePicks.get(chat);
+  if (!pk || pk.mid !== cb.message.message_id) return answer(t.gone, true);
+  const id = String(cb.from.id);
+  if (id !== pk.host) return answer(t.notPicker, true);
+  const bu = touchBotUser(cb.from);
+  if (bu && bu.blocked && !isAdmin(id)) return answer();
+  const mode = { s: 'std', r: 'random', t: 'team' }[String(cb.data).slice(3)];
+  if (!mode) return answer();
+  if (activeGame(users.get(id)) || inOtherLobby(id, chat)) return answer(t.inOther, true);
+  if (lobbies.get(chat)) return answer(t.gone, true);
+  await answer();
+  modePicks.delete(chat); clearTimeout(pk.timer);
+  tgApi('deleteMessage', { chat_id: chat, message_id: pk.mid }).catch(() => {});
+  const l = { chat, host: id, players: [{ id, name: nameOf(cb.from) }], mode, teams: { [id]: 0 }, mid: 0, timer: null };
+  l.timer = setTimeout(() => expireLobby(l), LOBBY_TTL);
+  lobbies.set(chat, l);
   await postLobby(l);
 }
 
@@ -1990,16 +2103,20 @@ async function launchLobby(chat) {
     if (activeGame(u)) continue;                          // басқа ойындағы адам қосылмайды
     list.push(u);
   }
-  const g = startGame(list);
+  const mode = l.mode || 'std';
+  const g = startGame(list, false, mode === 'team' ? { mode, teams: l.teams } : { mode });
   if (!g) {
     await tgApi('sendMessage', { chat_id: chat, text: t.noStart });
     return;
   }
   g.groupChat = chat;                                     // ойын біткенде нәтиже осы топқа жарияланады
-  const lines = g.seats.map(s => `${COLOR_DOT[s.color] || '⚪'} ${mention({ id: s.uid, name: s.name })}`);
+  const row = s => `${COLOR_DOT[s.color] || '⚪'} ${mention({ id: s.uid, name: s.name })}`;
+  let lines;
+  if (mode === 'team') lines = [`<b>${t.teamA}:</b>`, ...g.seats.filter(s => s.team === 0).map(row), '', `<b>${t.teamB}:</b>`, ...g.seats.filter(s => s.team === 1).map(row), '', t.teamNote];
+  else lines = g.seats.map(row).concat(mode === 'random' ? ['', t.rndNote] : []);
   const sr = await tgApi('sendMessage', {
     chat_id: chat, parse_mode: 'HTML',
-    text: t.started + '\n\n' + lines.join('\n') + '\n\n' + t.enterHint,
+    text: t.started + '\n' + t.modeLine(t.modeName[mode]) + '\n\n' + lines.join('\n') + '\n\n' + t.enterHint,
     reply_markup: { inline_keyboard: [[{ text: t.enter, url: gameLink() }]] }
   });
   if (sr && sr.ok && sr.result) g.startMid = sr.result.message_id;   // ойын біткенде осы хабарлама өшеді
@@ -2028,13 +2145,25 @@ async function lobbyCb(cb) {
     l.players.push({ id, name: nameOf(from) });
     await answer(t.joined);
     if (l.players.length >= MAX_PLAYERS) return launchLobby(chat);   // 4 адам болса бірден басталады
-    return tgApi('editMessageText', { chat_id: chat, message_id: l.mid, text: lobbyText(l), parse_mode: 'HTML', reply_markup: lobbyKb(chat) }).catch(() => {});
+    return tgApi('editMessageText', { chat_id: chat, message_id: l.mid, text: lobbyText(l), parse_mode: 'HTML', reply_markup: lobbyKb(l) }).catch(() => {});
   }
   if (cb.data === 'p:s') {
     if (id !== l.host) return answer(t.notHost, true);
     if (l.players.length < 2) return answer(t.need2, true);
     await answer();
     return launchLobby(chat);
+  }
+  if (cb.data === 'pt:a' || cb.data === 'pt:b') {
+    if (l.mode !== 'team') return answer();
+    const tm = cb.data === 'pt:a' ? 0 : 1, prev = l.teams[id];
+    if (prev === tm) return answer(t.already);
+    if (prev === undefined && (activeGame(users.get(id)) || inOtherLobby(id, chat))) return answer(t.inOther, true);
+    if (Object.values(l.teams).filter(x => x === tm).length >= 2) return answer(t.teamFull, true);
+    if (prev === undefined) l.players.push({ id, name: nameOf(from) });
+    l.teams[id] = tm;
+    await answer(t.joined);
+    if (l.players.length >= 4) return launchLobby(chat);
+    return tgApi('editMessageText', { chat_id: chat, message_id: l.mid, text: lobbyText(l), parse_mode: 'HTML', reply_markup: lobbyKb(l) }).catch(() => {});
   }
   return answer();
 }
@@ -2048,7 +2177,7 @@ function awardPoints(g) {
   const r = ratings.get(key) || {};
   for (const s of g.seats) {
     if (s.place == null) continue;                // ойыннан шығып кетсе ұпай берілмейді
-    const pts = PLACE_PTS[s.place - 1] || 0;
+    const pts = g.mode === 'team' ? (s.place === 1 ? 15 : 0) : (PLACE_PTS[s.place - 1] || 0);   // команда: жеңген команданың әр мүшесіне +15
     const e = r[s.uid] || { n: s.name, p: 0 };
     e.n = s.name; e.p += pts;
     r[s.uid] = e;
@@ -2080,7 +2209,14 @@ function postGroupResults(g) {
   const pts = s => PLACE_PTS[s.place - 1] || 0;
   const lines = placed.map(s => `${MEDALS[s.place - 1] || '🏅'} ${who(s)} <b>+${pts(s)}</b>`).concat(out.map(s => `❌ ${who(s)} <b>+0</b>`));
   dropStartMsg(g);
-  tgApi('sendMessage', { chat_id: g.groupChat, parse_mode: 'HTML', text: T(g.groupChat).result + '\n\n' + lines.join('\n') }).catch(() => {});
+  let text = T(g.groupChat).result + '\n\n' + lines.join('\n');
+  if (g.mode === 'team' && g.winTeam != null) {
+    const tt = T(g.groupChat), row = s => `${COLOR_DOT[s.color] || '⚪'} ${who(s)}`;
+    text = tt.result + '\n\n' + tt.teamWon(g.winTeam === 0 ? 'A' : 'B') + '\n'
+      + g.seats.filter(s => s.team === g.winTeam).map(s => row(s) + ' <b>+15</b>').join('\n') + '\n\n'
+      + g.seats.filter(s => s.team !== g.winTeam).map(s => '▫️ ' + row(s) + ' <b>+0</b>').join('\n');
+  }
+  tgApi('sendMessage', { chat_id: g.groupChat, parse_mode: 'HTML', text }).catch(() => {});
 }
 
 /* ================= Апталық рейтинг: тек кездейсоқ ойын, ТОП 30, 1/2/3-орынға VIP =================
