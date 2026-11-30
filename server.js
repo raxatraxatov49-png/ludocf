@@ -675,7 +675,7 @@ function moveToken(g, i) {
   const seat = cur(g), cc = ctrlColor(g, seat);
   const d = g.dice;
   if (!Number.isInteger(i) || !L.legal(g.tokens, cc, d).includes(i)) return;
-  const r = L.move(g.tokens, cc, i, d);
+  const r = L.move(g.tokens, cc, i, d, g.mode === 'team');
   g.last = { color: cc, i, from: r.from, to: r.to, captured: r.captured };
   g.moveSeq++;
   if (g.mode === 'team') {               // команда: екі серіктестің 8 тасы да финишке жетсе, команда жеңеді
