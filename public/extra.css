@@ -757,3 +757,10 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
 #rating .rk-nm small{font-size:14px}
 #rating .rk-pt{font-size:20px;font-weight:900;display:flex;align-items:center;gap:4px}
 #rating .rk-mine{padding:0 14px 0 12px}
+
+/* ===== Рейтинг: ат пен ұпай жазулары кішірейді (Шашка скриншотындағы ені бойынша өлшенді) ===== */
+#rating .rk-row{gap:11px}
+#rating .rk-pos{width:29px;font-size:15px}
+#rating .rk-nm b{font-size:15px;font-weight:800}
+#rating .rk-nm small{font-size:12.5px}
+#rating .rk-pt{font-size:17px;gap:3px}
