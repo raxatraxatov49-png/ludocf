@@ -612,11 +612,12 @@ function finishTeam(g, tm, reason) {
 }
 function checkEndTeam(g) {
   if (g.seats.every(s => s.left)) { destroyGame(g); return true; }
-  // бір ойыншы шықса, команда жалғаса береді (серігі екі түсті де жүргізеді); екеуі де шықса, команда жеңіледі
-  const dead = tm => g.seats.filter(s => s.team === tm).every(s => s.left);
-  const d0 = dead(0), d1 = dead(1);
-  if (!d0 && !d1) return false;
-  finishTeam(g, d0 ? 1 : 0, 'forfeit');
+  // команда режимі: командалардың бірінен бір ойыншы шығып кетсе (немесе жаны таусылып шығарылса), ойын бірден аяқталады:
+  // шыққан ойыншының командасы жеңіледі, қарсы команда жеңеді
+  const lost = tm => g.seats.some(s => s.team === tm && s.left);
+  const l0 = lost(0), l1 = lost(1);
+  if (!l0 && !l1) return false;
+  finishTeam(g, l0 ? 1 : 0, 'forfeit');
   return true;
 }
 
