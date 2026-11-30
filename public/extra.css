@@ -764,3 +764,7 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
 #rating .rk-nm b{font-size:15px;font-weight:800}
 #rating .rk-nm small{font-size:12.5px}
 #rating .rk-pt{font-size:17px;gap:3px}
+
+
+/* ===== Команда режимі: шыққан серіктің карточкасы (кубигі) жүріс кезінде басылатын болсын ===== */
+#game .pcard.gone.act{opacity:1!important;filter:none!important;pointer-events:auto!important}
