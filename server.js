@@ -137,6 +137,7 @@ async function loadProfiles() {
   } catch (e) { console.error('profiles load:', e && e.message); }
   await loadCfg();
 }
+const seenSavedAt = new Map();   // профиль id -> соңғы рет Upstash-қа «seen» жазылған уақыт (жадта ғана)
 function touchProfile(u, seenNow) {
   let p = profiles.get(u.id);
   const now = Date.now();
@@ -146,7 +147,9 @@ function touchProfile(u, seenNow) {
   const un = String(u.username || '').toLowerCase();
   if (un && p.username !== un) { p.username = un; changed = true; }
   if (seenNow) p.seen = now;
-  if (changed || seenNow) { playersBaseAt = 0; saveProfile(p); }
+  // «соңғы көрінген» уақытын Upstash-қа әр қосылғанда емес, 15 минутта бір рет қана жазамыз (команда мен трафикті үнемдейміз)
+  const seenDue = seenNow && now - (seenSavedAt.get(p.id) || 0) > 15 * 60000;
+  if (changed || seenDue) { if (seenDue) seenSavedAt.set(p.id, now); playersBaseAt = 0; saveProfile(p); }
   return p;
 }
 
@@ -653,7 +656,7 @@ function nextTurn(g) {
 
 // Статистика: ойын саны мен жеңіс (Upstash / Durable Object сақтауында)
 function recordStats(g, color) {
-  stats.games++; saveCfg();
+  stats.games++; saveStats();
   g.seats.forEach(s => {
     const p = profiles.get(s.uid);
     if (!p) return;
@@ -1225,6 +1228,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const realId = id => /^\d+$/.test(String(id));
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// статистика ғана өзгергенде тек соны жазамыз (админдер мен рұқсаттарды қайта жазбаймыз: әр ойында 3 команданың орнына 1)
+function saveStats() { dbPut('cfg:stats', stats); }
 function saveCfg() {
   dbPut('cfg:admins', adminIds);
   dbPut('cfg:stats', stats);
@@ -1315,9 +1320,9 @@ function unblockUser(p) {
   playersBaseAt = 0;
   tgApi('sendMessage', { chat_id: p.id, text: L10.unblocked[langOf(p)] }).catch(() => {});
 }
-function giveVip(p, days) {
+function giveVip(p, days, keepRefs) {
   p.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + days * DAY_MS;
-  p.refs = [];
+  if (!keepRefs) p.refs = [];   // реферал сыйлығында ғана нөлге түседі; админ бергенде сақталады
   saveProfile(p);
   sendMe(p.id);
   tgApi('sendMessage', { chat_id: p.id, text: L10.vip[langOf(p)](days) }).catch(() => {});
@@ -1391,7 +1396,7 @@ let adminPerms = {};                                   // adminId -> [рұқса
 const can = (id, k) => isMain(id) || (adminIds.includes(String(id)) && (adminPerms[String(id)] || DEFAULT_PERMS).includes(k));
 const fmtDate = ts => ts ? new Date(ts + 5 * 3600000).toISOString().slice(0, 10) : '—';
 
-const MAINBTN = [{ text: '🎴 Басты мәзір', callback_data: 'a:menu' }];
+const MAINBTN = [{ text: '🏠 Басты мәзір', callback_data: 'a:menu' }];
 const BACK = { inline_keyboard: [MAINBTN] };
 const PANEL = '🔐 <b>LUDO BOT ADMIN PANEL</b>\n\nБасқару бөлімін таңдаңыз:';
 const adminMenu = id => {
@@ -1539,7 +1544,8 @@ async function adminCb(cb) {
   if (!chat || !isAdmin(from)) return answer();
   const d = String(cb.data || '');
   const parts = d.split(':'), act = parts[1];
-  const perm = PERM_OF[act];
+  let perm = PERM_OF[act];
+  if (act === 'bc_next' || act === 'bc_stop') perm = bcJob && bcJob.toGroups ? 'bc_groups' : 'bc_users';
   if (perm && !can(from, perm)) return answer('🚫 Рұқсат жоқ', true);
   await answer('Дайын!');
   const mid = cb.message.message_id;
@@ -1558,10 +1564,14 @@ async function adminCb(cb) {
     case 'bc_go': case 'bcg_go': {
       const toGroups = act === 'bcg_go';
       const st = adminState.get(from);
-      if (!st || st.step !== (toGroups ? 'bcg_confirm' : 'bc_confirm')) return;
+      // жіберілетін хабарламаның ID-і батырманың ішінде (parts[2]) — сервер қайта қосылып, жады тазарса да жұмыс істейді
+      const srcMid = Number(parts[2]) || (st && st.step === (toGroups ? 'bcg_confirm' : 'bc_confirm') ? st.mid : 0);
       adminState.delete(from);
-      if (broadcasting) return say(chat, '⏳ Басқа хабарлама жіберіліп жатыр, күте тұрыңыз.', BACK, mid);
-      bcJob = { adminChat: chat, fromChat: st.chat, mid: st.mid, toGroups, ids: bcTargets(toGroups), i: 0, ok: 0, fail: 0, errs: {} };
+      if (!srcMid) return say(chat, '❗ Хабарлама табылмады немесе ескірген. Қайтадан бастаңыз.', BACK, mid);
+      if (broadcasting || bcJob) return say(chat, '⏳ Басқа хабарлама жіберіліп жатыр. Күте тұрыңыз немесе алдымен тоқтатыңыз.', { inline_keyboard: [[{ text: '⏹ Тоқтату', callback_data: 'a:bc_stop' }], MAINBTN] }, mid);
+      bcJob = { adminChat: chat, fromChat: chat, mid: srcMid, toGroups, ids: bcTargets(toGroups), i: 0, ok: 0, fail: 0, errs: {} };
+      if (!bcJob.ids.length) { bcJob = null; return showMenu(chat, from, mid, '❗ Жіберілетін алушы жоқ.'); }
+      { const ap = profiles.get(String(chat)); if (ap && ap.am) { ap.am = ap.am.filter(x => x !== srcMid); saveProfile(ap); } }
       return bcRun(chat, mid);
     }
     case 'bc_next': {
@@ -1569,7 +1579,7 @@ async function adminCb(cb) {
       return bcRun(chat, mid);
     }
     case 'bc_stop': {
-      const j = bcJob; bcJob = null; dbPut('cfg:bcjob', null);
+      const j = bcJob; bcJob = null; dbPut('cfg:bcjob', null); dropSrc(j);
       return showMenu(chat, from, mid, j ? `⏹ Жіберу тоқтатылды.\n\n📬 Жеткізілді: <b>${j.ok}</b>\n⚠️ Жеткізілмеді: <b>${j.fail}</b>\n⏳ Жіберілмей қалды: <b>${j.ids.length - j.i}</b>` : null);
     }
     case 'vip': return ask('vip_user', '👑 VIP беру\n\nПайдаланушының <b>ID</b> немесе <b>@username</b> жіберіңіз:');
@@ -1616,13 +1626,22 @@ async function adminMsg(msg) {
 
   if (st.step === 'bc_content' || st.step === 'bcg_content') {
     const toGroups = st.step === 'bcg_content';
-    st.step = toGroups ? 'bcg_confirm' : 'bc_confirm'; st.chat = chat; st.mid = msg.message_id;
     const n = bcTargets(toGroups).length;
-    await say(chat, '👆 Хабарлама осылай көрінеді.');
-    const pr = await tgApi('copyMessage', { chat_id: chat, from_chat_id: chat, message_id: msg.message_id });
-    if (pr && pr.ok && pr.result) track(chat, pr.result.message_id);
+    if (!n) return err(toGroups ? '❗ Белсенді топ жоқ.' : '❗ Жіберілетін пайдаланушы жоқ.');
+    st.step = toGroups ? 'bcg_confirm' : 'bc_confirm'; st.chat = chat;
+    const lab = await say(chat, '👇 Хабарлама осылай көрінеді.');
+    const pr = await tgApi('copyMessage', { chat_id: chat, from_chat_id: chat, message_id: msg.message_id }).catch(() => null);
+    if (!pr || !pr.ok || !pr.result) {
+      if (lab && lab.ok && lab.result) tgApi('deleteMessage', { chat_id: chat, message_id: lab.result.message_id }).catch(() => {});
+      st.step = toGroups ? 'bcg_content' : 'bc_content';
+      return err('❗ Бұл хабарлама түрін жіберуге болмайды. Мәтін, сілтеме немесе сурет (жазуымен) жіберіңіз:');
+    }
+    const pmid = pr.result.message_id;
+    track(chat, pmid);
+    tgApi('deleteMessage', { chat_id: chat, message_id: msg.message_id }).catch(() => {});   // көшірмеміз бар, түпнұсқа қайталанбасын
+    st.mid = pmid;
     await say(chat, `Барлығы <b>${n}</b> ${toGroups ? 'топқа' : 'пайдаланушыға'} жіберілсін бе?`, {
-      inline_keyboard: [[{ text: '✅ Жіберу', callback_data: toGroups ? 'a:bcg_go' : 'a:bc_go' }, { text: '❌ Бас тарту', callback_data: 'a:menu' }]]
+      inline_keyboard: [[{ text: '✅ Жіберу', callback_data: (toGroups ? 'a:bcg_go:' : 'a:bc_go:') + pmid }, { text: '❌ Бас тарту', callback_data: 'a:menu' }]]
     });
     return true;
   }
@@ -1681,7 +1700,7 @@ async function adminMsg(msg) {
     const p = profiles.get(st.uid);
     if (!Number.isInteger(n) || n < 1 || n > 3650) return err('❗ 1-ден 3650-ге дейінгі бүтін сан жазыңыз:');
     if (!p) { adminState.delete(from); return true; }
-    giveVip(p, n);
+    giveVip(p, n, true);
     await showMenu(chat, from, panel, `✅ ${label(p)} пайдаланушысына <b>${n}</b> күнге VIP берілді.`);
     return true;
   }
@@ -1702,6 +1721,7 @@ const bcTargets = toGroups => {
 };
 
 // tgApi сияқты, бірақ тоқтап қалмайды (10 сек) және қатені лақтырмай қайтарады
+const dropSrc = j => { if (j && j.fromChat && j.mid) tgApi('deleteMessage', { chat_id: j.fromChat, message_id: j.mid }).catch(() => {}); };
 async function bcApi(method, data) {
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), 10000);
@@ -1771,7 +1791,7 @@ async function bcRun(adminChat, panelMid) {
     if (r && r.ok && r.result && r.result.message_id) j.panel = r.result.message_id;
     return r;
   }
-  bcJob = null;
+  bcJob = null; dropSrc(j);
   return showMenu(adminChat, adminChat, panelMid, `✅ Хабарлама жіберілді.\n\n${stat}`);
 }
 
@@ -2050,7 +2070,7 @@ async function showRating(chat) {
 function postGroupResults(g) {
   if (!g.groupChat || g.posted) return;
   g.posted = true;
-  stats.groupGames = (stats.groupGames || 0) + 1; saveCfg();
+  stats.groupGames = (stats.groupGames || 0) + 1; saveStats();
   const grp = groups.get(String(g.groupChat));
   if (grp) { grp.games = (grp.games || 0) + 1; saveGroup(grp); }
   try { awardPoints(g); } catch (e) { console.error('rating:', e && e.message); }
