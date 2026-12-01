@@ -1173,6 +1173,8 @@ const parsePay = (payload, fromId) => {
 };
 
 const GROUP_BTN = { kk: '👥 Группада ойнау', ru: '👥 Играть в группе', uz: '👥 Guruhda o‘ynash' };
+const MAIN_GROUP_URL = process.env.MAIN_GROUP_URL || 'https://t.me/+aXw35eR4SORmODYx';
+const MAIN_GROUP_BTN = { kk: '💬 Басты топ', ru: '💬 Главная группа', uz: '💬 Asosiy guruh' };
 
 async function handleUpdate(update) {
   if (update && update.my_chat_member) return onBotAdded(update.my_chat_member);
@@ -1247,7 +1249,9 @@ async function handleUpdate(update) {
   const url = MINI_APP_URL + '/?lang=' + tgLang + (room ? '&room=' + room : '') + (ref ? '&ref=' + ref : '');
   await tgApi('sendMessage', {
     chat_id: msg.chat.id, text: TXT[lang].start, parse_mode: 'HTML',
-    reply_markup: { inline_keyboard: [[{ text: TXT[lang].play, web_app: { url } }]].concat(BOT_USERNAME ? [[{ text: GROUP_BTN[lang] || GROUP_BTN.kk, url: `https://t.me/${BOT_USERNAME}?startgroup=true` }]] : []) }
+    reply_markup: { inline_keyboard: [[{ text: TXT[lang].play, web_app: { url } }]]
+      .concat(BOT_USERNAME ? [[{ text: GROUP_BTN[lang] || GROUP_BTN.kk, url: `https://t.me/${BOT_USERNAME}?startgroup=true` }]] : [])
+      .concat([[{ text: MAIN_GROUP_BTN[lang] || MAIN_GROUP_BTN.kk, url: MAIN_GROUP_URL }]]) }
   });
 }
 
@@ -1998,6 +2002,7 @@ const gameLink = () => BOT_USERNAME
   : MINI_APP_URL;
 
 /* ---- Бот топқа қосылғанда ---- */
+const ADDED_TEXT = 'Ludo Kingti qosqanıńız ushın raxmet! 🎲\nMatch ushın /play, reytingti koriw ushin /reyting\n\ntil: /language';
 async function onBotAdded(mc) {
   const chat = mc && mc.chat;
   if (!chat || (chat.type !== 'group' && chat.type !== 'supergroup')) return;
@@ -2006,7 +2011,7 @@ async function onBotAdded(mc) {
   if (gr && now === 'administrator') ensureGroupLink(gr).catch(() => {});   // бот админ болған сәтте жабық топтың сілтемесін алып сақтаймыз
   if (!['member', 'administrator'].includes(now) || !['left', 'kicked', undefined].includes(was)) return;
   if (gr && gr.blocked) return;
-  await tgApi('sendMessage', { chat_id: chat.id, parse_mode: 'HTML', text: T(chat.id).welcome(esc(BOT_USERNAME || 'ludomilliybot')) });
+  await tgApi('sendMessage', { chat_id: chat.id, text: ADDED_TEXT });
 }
 
 /* ---- /language: топ тілін тек топ админдері өзгертеді ---- */
