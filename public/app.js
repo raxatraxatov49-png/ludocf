@@ -119,7 +119,7 @@ const EXTRA3 = {
   kk: { navGame: 'Ойын', navShop: 'Дүкен',
    
    
-    vipLocked: 'VIP ал', vipLockedP: '5 досыңды шақыр — VIP тегін ашылады', vipActive: 'VIP белсенді', vipActiveP: 'Барлық мүмкіндіктер ашық. Профиліңіз алтын түсте көрінеді.',
+    vipLocked: 'VIP ал', vipLockedP: '{need} досыңды шақыр — VIP тегін ашылады', vipActive: 'VIP белсенді', vipActiveP: 'Барлық мүмкіндіктер ашық. Профиліңіз алтын түсте көрінеді.',
     vipProg: '{n} / {m} дос шақырылды', vipInvite: 'Достарды шақыру', vipHow: 'Дос сілтеме арқылы ботқа бірінші рет кіргенде ғана есептеледі', vipUnlocked: '👑 VIP ашылды!', refText: 'Менімен Лудо ойнайық! 🎲',
     vipPerksT: 'VIP мүмкіндіктері',
     vp1: 'Басқалардың ойынын көру', vp1d: 'Ойыншылар тізімінен кез келген ойынды қарап отыра аласыз', vp2: 'Көрермен чаты', vp2d: 'Ойынды көргенде чатты көресіз және жаза аласыз; атыңыздың жанында VIP және «көрермен» белгісі тұрады',
@@ -130,11 +130,11 @@ const EXTRA3 = {
     pay_unavail: 'Төлем қазір қолжетімсіз', paid: '✅ Төлем өтті, тас ашылды!', owned: 'Бұл тас сізде бар', vip_only: 'Чатты тек VIP ойыншылар көреді',
     overTitle: 'Ойын аяқталды', placeN: '{n}-орын', finWin: 'Сіз ұттыңыз! 🏆', finPlace: 'Сіз {n}-орын алдыңыз', finPts: '+{n} ұпай',
     finHint: 'Ойыннан шыға аласыз немесе қалғандарды қарап отыра аласыз', finWatch: 'Қарап отыру', finMenu: 'Бас мәзір',
-    chatLocked: 'Ойынды көріп отырғанда чатты тек VIP ойыншылар көреді және жаза алады. 5 дос шақырып, VIP ал!', viewer: 'көрермен' },
+    chatLocked: 'Ойынды көріп отырғанда чатты тек VIP ойыншылар көреді және жаза алады. {need} дос шақырып, VIP ал!', viewer: 'көрермен' },
   uz: { navGame: 'O‘yin', navShop: 'Do‘kon',
    
    
-    vipLocked: 'VIP ol', vipLockedP: '5 do‘stingni taklif qil — VIP bepul ochiladi', vipActive: 'VIP faol', vipActiveP: 'Barcha imkoniyatlar ochiq. Profilingiz oltin rangda ko‘rinadi.',
+    vipLocked: 'VIP ol', vipLockedP: '{need} do‘stingni taklif qil — VIP bepul ochiladi', vipActive: 'VIP faol', vipActiveP: 'Barcha imkoniyatlar ochiq. Profilingiz oltin rangda ko‘rinadi.',
     vipProg: '{n} / {m} do‘st taklif qilindi', vipInvite: 'Do‘stlarni taklif qilish', vipHow: 'Do‘st havola orqali botga birinchi marta kirgandagina hisoblanadi', vipUnlocked: '👑 VIP ochildi!', refText: 'Men bilan Ludo o‘ynaymiz! 🎲',
     vipPerksT: 'VIP imkoniyatlari',
     vp1: 'Boshqalarning o‘yinini ko‘rish', vp1d: 'O‘yinchilar ro‘yxatidan istalgan o‘yinni tomosha qilasiz', vp2: 'Tomoshabin chati', vp2d: 'O‘yinni ko‘rganda chatni ko‘rasiz va yoza olasiz; ismingiz yonida VIP va «tomoshabin» belgisi turadi',
@@ -145,11 +145,11 @@ const EXTRA3 = {
     pay_unavail: 'To‘lov hozir mavjud emas', paid: '✅ To‘lov o‘tdi, tosh ochildi!', owned: 'Bu tosh sizda bor', vip_only: 'Chatni faqat VIP o‘yinchilar ko‘radi',
     overTitle: 'O‘yin tugadi', placeN: '{n}-o‘rin', finWin: 'Siz yutdingiz! 🏆', finPlace: 'Siz {n}-o‘rinni oldingiz', finPts: '+{n} ochko',
     finHint: 'O‘yindan chiqishingiz yoki qolganlarni tomosha qilishingiz mumkin', finWatch: 'Tomosha qilish', finMenu: 'Bosh menyu',
-    chatLocked: 'O‘yinni tomosha qilganda chatni faqat VIP o‘yinchilar ko‘radi va yoza oladi. 5 do‘st taklif qilib, VIP ol!', viewer: 'tomoshabin' },
+    chatLocked: 'O‘yinni tomosha qilganda chatni faqat VIP o‘yinchilar ko‘radi va yoza oladi. {need} do‘st taklif qilib, VIP ol!', viewer: 'tomoshabin' },
   ru: { navGame: 'Игра', navShop: 'Магазин',
    
    
-    vipLocked: 'Получи VIP', vipLockedP: 'Пригласи 5 друзей — VIP откроется бесплатно', vipActive: 'VIP активен', vipActiveP: 'Все возможности открыты. Ваш профиль выделен золотом.',
+    vipLocked: 'Получи VIP', vipLockedP: 'Пригласи {need} друзей — VIP откроется бесплатно', vipActive: 'VIP активен', vipActiveP: 'Все возможности открыты. Ваш профиль выделен золотом.',
     vipProg: 'Приглашено {n} / {m}', vipInvite: 'Пригласить друзей', vipHow: 'Засчитывается, только если друг впервые зашёл в бота по вашей ссылке', vipUnlocked: '👑 VIP открыт!', refText: 'Сыграем в Лудо! 🎲',
     vipPerksT: 'Возможности VIP',
     vp1: 'Смотреть чужие игры', vp1d: 'Наблюдайте за любой игрой из списка игроков', vp2: 'Чат зрителей', vp2d: 'При просмотре игры вы видите чат и можете писать; рядом с именем — значок VIP и «зритель»',
@@ -160,45 +160,45 @@ const EXTRA3 = {
     pay_unavail: 'Оплата сейчас недоступна', paid: '✅ Оплата прошла, скин открыт!', owned: 'Этот скин у вас уже есть', vip_only: 'Чат видят только VIP-игроки',
     overTitle: 'Игра окончена', placeN: '{n}-е место', finWin: 'Вы победили! 🏆', finPlace: 'Вы заняли {n}-е место', finPts: '+{n} очков',
     finHint: 'Можно выйти из игры или остаться и посмотреть, как играют остальные', finWatch: 'Смотреть', finMenu: 'В меню',
-    chatLocked: 'При просмотре игры чат видят и пишут в нём только VIP-игроки. Пригласи 5 друзей и получи VIP!', viewer: 'зритель' }
+    chatLocked: 'При просмотре игры чат видят и пишут в нём только VIP-игроки. Пригласи {need} друзей и получи VIP!', viewer: 'зритель' }
 };
 Object.keys(EXTRA3).forEach(l => Object.assign(I18N[l], EXTRA3[l]));
 const EXTRA4 = {
-  kk: { vipLocked: 'Ludo VIP', vipLockedP: '5 досыңды шақыр — 7 күнге VIP ал', vipActive: 'VIP белсенді', vipActiveP: 'Барлық мүмкіндіктер ашық. Профиліңізде сары түсті VIP белгісі көрінеді.',
+  kk: { vipLocked: 'Ludo VIP', vipLockedP: '{need} досыңды шақыр — 7 күнге VIP ал', vipActive: 'VIP белсенді', vipActiveP: 'Барлық мүмкіндіктер ашық. Профиліңізде сары түсті VIP белгісі көрінеді.',
     vipProg: 'Шақырылды: {n} / {m}', vipLeft: 'Қалды: {t}', vipFmtD: '{d} күн {h} сағ', vipFmtH: '{h} сағ {m} мин',
     vipInvite: 'Достарды шақыру',
-    vipHow: '5 дос шақырсаң — 7 күнге VIP аласың. VIP кезінде де 5 дос шақырсаң, мерзім тағы 7 күнге ұзарады, қалған күндер сақталады. Дос сілтемемен ботқа бірінші рет кіріп, «Бастау» басқанда ғана есептеледі.',
+    vipHow: '{need} дос шақырсаң — 7 күнге VIP аласың. VIP кезінде де {need} дос шақырсаң, мерзім тағы 7 күнге ұзарады, қалған күндер сақталады. Дос сілтемемен ботқа бірінші рет кіріп, «Бастау» басқанда ғана есептеледі.',
     vp1: 'Ойынды қарағанда чатқа жазу', vp1d: 'Басқалардың ойынын қарап отырып чатты көресіз және жаза аласыз. VIP-сіз көрермендер чатты аша алмайды.',
     vp2: 'Барлық тас түрлері', vp2d: 'Дүкендегі барлық тастар VIP мерзімі бойы ашық.',
     vp3: 'Профильде VIP белгісі', vp3d: 'Ойында және профильде атыңыздың жанында сары түсті VIP белгісі тұрады.',
     vp4: 'Таңдауыңыз қарсыласқа көрінеді', vp4d: 'Ойында сіз таңдаған тас қарсыластарыңызға көрінеді.',
-    vp5: 'Мерзімі: 7 күн', vp5d: 'Мерзім біткенде қайта 5 дос шақырып ұзартуға болады. VIP кезінде шақырған достар да есептеледі, қалған күндер жаңасына қосылады.', vipExtended: '👑 VIP ұзартылды!' },
-  uz: { vipLocked: 'Ludo VIP', vipLockedP: '5 do‘stingni taklif qil — 7 kunga VIP ol', vipActive: 'VIP faol', vipActiveP: 'Barcha imkoniyatlar ochiq. Profilingizda sariq VIP belgisi ko‘rinadi.',
+    vp5: 'Мерзімі: 7 күн', vp5d: 'Мерзім біткенде қайта {need} дос шақырып ұзартуға болады. VIP кезінде шақырған достар да есептеледі, қалған күндер жаңасына қосылады.', vipExtended: '👑 VIP ұзартылды!' },
+  uz: { vipLocked: 'Ludo VIP', vipLockedP: '{need} do‘stingni taklif qil — 7 kunga VIP ol', vipActive: 'VIP faol', vipActiveP: 'Barcha imkoniyatlar ochiq. Profilingizda sariq VIP belgisi ko‘rinadi.',
     vipProg: 'Taklif qilindi: {n} / {m}', vipLeft: 'Qoldi: {t}', vipFmtD: '{d} kun {h} soat', vipFmtH: '{h} soat {m} daq',
     vipInvite: 'Do‘stlarni taklif qilish',
-    vipHow: '5 do‘st taklif qilsang — 7 kunga VIP olasan. VIP vaqtida yana 5 do‘st taklif qilsang, muddat yana 7 kunga uzayadi, qolgan kunlar saqlanadi. Do‘st havola orqali botga birinchi marta kirib, «Start» bossagina hisoblanadi.',
+    vipHow: '{need} do‘st taklif qilsang — 7 kunga VIP olasan. VIP vaqtida yana {need} do‘st taklif qilsang, muddat yana 7 kunga uzayadi, qolgan kunlar saqlanadi. Do‘st havola orqali botga birinchi marta kirib, «Start» bossagina hisoblanadi.',
     vp1: 'O‘yin ko‘rganda chatga yozish', vp1d: 'Boshqalarning o‘yinini ko‘rib turib chatni ko‘rasiz va yoza olasiz. VIP bo‘lmagan tomoshabinlar chatni ocha olmaydi.',
     vp2: 'Barcha tosh turlari', vp2d: 'Do‘kondagi barcha toshlar VIP muddati davomida ochiq.',
     vp3: 'Profilda VIP belgisi', vp3d: 'O‘yinda va profilda ismingiz yonida sariq VIP belgisi turadi.',
     vp4: 'Tanlovingiz raqibga ko‘rinadi', vp4d: 'O‘yinda siz tanlagan tosh raqiblaringizga ko‘rinadi.',
-    vp5: 'Muddati: 7 kun', vp5d: 'Muddat tugagach yana 5 do‘st taklif qilib uzaytirish mumkin. VIP vaqtida taklif qilgan do‘stlar ham hisoblanadi, qolgan kunlar yangisiga qo‘shiladi.', vipExtended: '👑 VIP uzaytirildi!' },
-  ru: { vipLocked: 'Ludo VIP', vipLockedP: 'Пригласи 5 друзей — получи VIP на 7 дней', vipActive: 'VIP активен', vipActiveP: 'Все возможности открыты. В профиле виден жёлтый значок VIP.',
+    vp5: 'Muddati: 7 kun', vp5d: 'Muddat tugagach yana {need} do‘st taklif qilib uzaytirish mumkin. VIP vaqtida taklif qilgan do‘stlar ham hisoblanadi, qolgan kunlar yangisiga qo‘shiladi.', vipExtended: '👑 VIP uzaytirildi!' },
+  ru: { vipLocked: 'Ludo VIP', vipLockedP: 'Пригласи {need} друзей — получи VIP на 7 дней', vipActive: 'VIP активен', vipActiveP: 'Все возможности открыты. В профиле виден жёлтый значок VIP.',
     vipProg: 'Приглашено: {n} / {m}', vipLeft: 'Осталось: {t}', vipFmtD: '{d} д {h} ч', vipFmtH: '{h} ч {m} мин',
     vipInvite: 'Пригласить друзей',
-    vipHow: 'Пригласи 5 друзей и получи VIP на 7 дней. Пока VIP активен, ещё 5 друзей продлят его на 7 дней, оставшиеся дни сохраняются. Засчитывается, только если друг впервые зашёл в бота по твоей ссылке и нажал «Старт».',
+    vipHow: 'Пригласи {need} друзей и получи VIP на 7 дней. Пока VIP активен, ещё {need} друзей продлят его на 7 дней, оставшиеся дни сохраняются. Засчитывается, только если друг впервые зашёл в бота по твоей ссылке и нажал «Старт».',
     vp1: 'Писать в чат при просмотре игры', vp1d: 'Вы видите чат и пишете в него при просмотре игры. Зрители без VIP не могут открыть чат.',
     vp2: 'Все виды фишек', vp2d: 'Все фишки из магазина доступны на срок VIP.',
     vp3: 'Значок VIP в профиле', vp3d: 'В игре и в профиле рядом с именем стоит жёлтый значок VIP.',
     vp4: 'Ваш выбор виден сопернику', vp4d: 'Выбранные вами фишки видны соперникам в игре.',
-    vp5: 'Срок: 7 дней', vp5d: 'Когда срок закончится, можно продлить, пригласив ещё 5 друзей. Друзья, приглашённые во время VIP, тоже считаются, оставшиеся дни добавляются к новым.', vipExtended: '👑 VIP продлён!' }
+    vp5: 'Срок: 7 дней', vp5d: 'Когда срок закончится, можно продлить, пригласив ещё {need} друзей. Друзья, приглашённые во время VIP, тоже считаются, оставшиеся дни добавляются к новым.', vipExtended: '👑 VIP продлён!' }
 };
 Object.keys(EXTRA4).forEach(l => Object.assign(I18N[l], EXTRA4[l]));
 
 // Бас мәзірдегі VIP ұсыныс карточкасының мәтіндері
 const PROMO = {
-  kk: { promoT: '5 дос — 7 күн VIP', promoOn: 'VIP белсенді', promoWarn: 'VIP жақында бітеді', promoRe: 'Қалды: {t} · қайта ал' },
-  uz: { promoT: '5 do‘st — 7 kun VIP', promoOn: 'VIP faol', promoWarn: 'VIP tez tugaydi', promoRe: 'Qoldi: {t} · qayta ol' },
-  ru: { promoT: '5 друзей — 7 дней VIP', promoOn: 'VIP активен', promoWarn: 'VIP скоро закончится', promoRe: 'Осталось: {t} · продли' }
+  kk: { promoT: '{need} дос — 7 күн VIP', promoOn: 'VIP белсенді', promoWarn: 'VIP жақында бітеді', promoRe: 'Қалды: {t} · қайта ал' },
+  uz: { promoT: '{need} do‘st — 7 kun VIP', promoOn: 'VIP faol', promoWarn: 'VIP tez tugaydi', promoRe: 'Qoldi: {t} · qayta ol' },
+  ru: { promoT: '{need} друзей — 7 дней VIP', promoOn: 'VIP активен', promoWarn: 'VIP скоро закончится', promoRe: 'Осталось: {t} · продли' }
 };
 Object.keys(PROMO).forEach(l => Object.assign(I18N[l], PROMO[l]));
 const EXTRA5 = {
@@ -275,7 +275,8 @@ Object.keys(RKX).forEach(l => Object.assign(I18N[l], RKX[l]));
 const pickLang = c => { c = String(c || '').slice(0, 2).toLowerCase(); return I18N[c] ? c : null; };
 let lang = pickLang(localStorage.getItem('ludo_lang')) || pickLang(qs.get('lang')) ||
   pickLang(tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || 'kk';
-const t = k => (I18N[lang] && I18N[lang][k]) || I18N.kk[k] || k;
+const needNow = () => { try { return (S && S.info && S.info.need) || 5; } catch (e) { return 5; } };   // VIP үшін дос саны серверден (VIP_REFS) келеді
+const t = k => { const s = (I18N[lang] && I18N[lang][k]) || I18N.kk[k] || k; return typeof s === 'string' ? s.replace(/\{need\}/g, needNow()) : s; };
 function applyI18n() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
@@ -1042,7 +1043,7 @@ function renderPromo() {
   const info = S.info;
   if (!info) { el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
-  const DAY = 864e5, need = info.need || 7, days = info.days || 7;
+  const DAY = 864e5, need = info.need || 5, days = info.days || 7;
   let cls = 'vpromo', title, sub, tot, on;
   if (info.vip) {
     const left = Math.max(0, (info.endAt || 0) - Date.now()), warn = left < DAY;
@@ -1574,8 +1575,8 @@ function buildVip() {
 }
 function renderVip() {
   buildVip();
-  const info = S.info || { vip: false, refs: 0, need: 7 };
-  const need = info.need || 7, refs = Math.min(info.refs || 0, need);
+  const info = S.info || { vip: false, refs: 0, need: 5 };
+  const need = info.need || 5, refs = Math.min(info.refs || 0, need);
   $('vnSub').textContent = info.vip
     ? '👑 ' + t('vipActive') + ' · ' + t('vipLeft').replace('{t}', fmtLeft((info.endAt || 0) - Date.now()))
     : t('vipLockedP');
@@ -1749,7 +1750,7 @@ function mockInit() {
   const cat = [['classic', []], ['obsidian', ['💣', '✴️', '👻', '⛈️']], ['gold', ['💰', '🔨', '🧲', '🍾']], ['crystal', ['💎', '💘', '🌈', '💠']], ['fire', ['🔥', '☄️', '🌋', '🧨']], ['ice', ['❄️', '⛄', '🧊', '🌨️']], ['neon', ['👾', '🚀', '🛸', '🪐']], ['emerald', ['🍀', '🐸', '🌿', '🦎']], ['ruby', ['🌹', '🍷', '💋', '❤️']], ['sakura', ['🌸', '🎀', '🦋', '🍡']], ['galaxy', ['🌌', '⭐', '🌠', '👽']], ['diamond', ['👑', '✨', '🥂', '💍']]]
     .map(a => ({ id: a[0], price: skinPrice(a[0]), stickers: a[1] }));
   onMsg({ t: 'hello', me: { id: '7', name: 'Sen (7)', avatar: null }, bot: 'ludomilliybot', app: '', dnd: false, catalog: cat,
-    info: { t: 'me', vip, refs: vip ? 7 : 3, need: 7, pts: 85, wins: 6, games: 21, skin: vip ? 'gold' : 'classic', skins: vip ? [] : ['obsidian'] } });
+    info: { t: 'me', vip, refs: vip ? 5 : 3, need: 5, pts: 85, wins: 6, games: 21, skin: vip ? 'gold' : 'classic', skins: vip ? [] : ['obsidian'] } });
   if (mode === 'vip') show('vip');
   else if (mode === 'shop') show('shop');
   else if (mode === 'game' || mode === 'fin' || mode === 'over') {
