@@ -50,7 +50,7 @@ function randInt(n) {
   for (;;) { globalThis.crypto.getRandomValues(b); if (b[0] < lim) return b[0] % n; }
 }
 
-const VIP_REFS = 7;                                  // VIP алу үшін шақырылатын дос саны
+const VIP_REFS = 5;                                  // VIP алу үшін шақырылатын дос саны
 const VIP_DAYS = 7;                                  // VIP неше күнге беріледі
 const VIP_MS = VIP_DAYS * 24 * 60 * 60 * 1000;
 const isVip = p => Boolean(p && p.vipUntil && p.vipUntil > Date.now());
@@ -174,7 +174,7 @@ function addPoints(uid, pts) {
 }
 
 // Реферал: дос сілтемемен ботқа бірінші рет кіріп «Бастау» басса, шақырушыға +1.
-// 7 дос = 7 күн VIP. VIP кезінде де достар есептеледі: тағы 7 дос келсе, мерзім 7 күнге ұзарады (қалған күндер сақталады).
+// 5 дос = 7 күн VIP. VIP кезінде де достар есептеледі: тағы 5 дос келсе, мерзім 7 күнге ұзарады (қалған күндер сақталады).
 function creditRef(friendId, refId, name, avatar) {
   friendId = String(friendId || ''); refId = String(refId || '');
   if (!/^\d+$/.test(friendId) || !/^\d+$/.test(refId) || refId === friendId) return false;
