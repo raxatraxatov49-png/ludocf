@@ -1180,6 +1180,14 @@ async function handleUpdate(update) {
   if (update && update.my_chat_member) return onBotAdded(update.my_chat_member);
   const gch = update && ((update.message && update.message.chat) || (update.callback_query && update.callback_query.message && update.callback_query.message.chat));
   if (gch && gch.type !== 'private') { const gr = touchGroup(gch, true); if (gr && gr.blocked) return; }   // блокталған топта бот жауап бермейді
+  if (gch && gch.type !== 'private') {                        // топта көрінген/қосылған адамдарды тізімге жазамыз (рейтингте көрсету үшін)
+    const m = update.message, cq = update.callback_query;
+    try {
+      if (m && m.from) rosterAdd(gch.id, m.from);
+      if (m && Array.isArray(m.new_chat_members)) m.new_chat_members.forEach(u => rosterAdd(gch.id, u));
+      if (cq && cq.from) rosterAdd(gch.id, cq.from);
+    } catch (e) { console.error('roster:', e && e.message); }
+  }
   const pq = update && update.pre_checkout_query;
   if (pq) {   // Stars төлемін растау: тек біздің тапсырыс, дұрыс сома, ойыншыда әлі жоқ скин
     const id = parsePay(pq.invoice_payload, pq.from && pq.from.id);
@@ -1221,6 +1229,7 @@ async function handleUpdate(update) {
     await tgApi('sendMessage', { chat_id: msg.chat.id, text: TXT[lang][cmd], parse_mode: 'HTML' });
     return;
   }
+  if (msg.chat.type !== 'private') syncGroupCmds(msg.chat.id);   // /exit мәзірде көрінуі үшін топтың командалар тізімін жаңартамыз
   if (cmd === 'language' && msg.chat.type !== 'private') return openGroupLang(msg);
   if (cmd === 'reyting' || cmd === 'rating') {
     if (msg.chat.type === 'private') { await tgApi('sendMessage', { chat_id: msg.chat.id, text: GT[lang].onlyGroup }); return; }
@@ -1314,6 +1323,8 @@ async function loadCfg() {
     for (const [k, v] of gm) if (v && GT[v.lang]) groupLang.set(k.slice(2), v.lang);
     const rm = await dbList('r:');
     for (const [k, v] of rm) if (v && typeof v === 'object') ratings.set(k.slice(2), v);
+    const rom = await dbList('ro:');
+    for (const [k, v] of rom) if (v && typeof v === 'object') rosters.set(k.slice(3), v);
   } catch (e) { console.error('cfg load:', e && e.message); }
 }
 
@@ -1993,6 +2004,12 @@ const GT_MODE = {
 };
 Object.keys(GT_MODE).forEach(l => Object.assign(GT[l], GT_MODE[l]));
 const T = chat => GT[groupLang.get(String(chat))] || GT.kk;
+const cmdSynced = new Set();                       // командалар мәзірі жаңартылған топтар (процесс бойынша бір рет)
+const syncGroupCmds = chat => {
+  if (cmdSynced.has(String(chat))) return;
+  cmdSynced.add(String(chat));
+  tgApi('setMyCommands', { commands: groupCmds(groupLang.get(String(chat)) || 'kk'), scope: { type: 'chat', chat_id: chat } }).catch(() => {});
+};
 const groupCmds = c => [{ command: 'play', description: GT[c].cmdPlay }, { command: 'exit', description: GT[c].cmdExit }, { command: 'reyting', description: GT[c].cmdRating }, { command: 'language', description: GT[c].cmdLang }];
 
 const mention = p => `<a href="tg://user?id=${p.id}">${esc(p.name)}</a>`;
@@ -2011,6 +2028,7 @@ async function onBotAdded(mc) {
   if (gr && now === 'administrator') ensureGroupLink(gr).catch(() => {});   // бот админ болған сәтте жабық топтың сілтемесін алып сақтаймыз
   if (!['member', 'administrator'].includes(now) || !['left', 'kicked', undefined].includes(was)) return;
   if (gr && gr.blocked) return;
+  syncGroupCmds(chat.id);
   await tgApi('sendMessage', { chat_id: chat.id, text: ADDED_TEXT });
 }
 
@@ -2257,7 +2275,31 @@ async function lobbyCb(cb) {
 
 /* ---- Топ рейтингі: 1-орын +20, 2-орын +10, 3-орын +5, шығып кеткен/4-орын 0 ---- */
 const PLACE_PTS = [20, 10, 5, 0];
-const ratings = new Map();                        // chatId -> { userId: { n: аты, p: ұпай } }
+const ratings = new Map();                        // chatId -> { userId: { n: аты, p: ұпай } }  (ұпай қай топта жиналғанын сақтайды)
+const rosters = new Map();                        // chatId -> { userId: аты }  (топта көрінген адамдар)
+
+function rosterAdd(chat, user) {
+  if (!user || user.is_bot) return;
+  const key = String(chat), id = String(user.id);
+  const r = rosters.get(key) || {};
+  if (r[id] !== undefined) return;
+  r[id] = nameOf(user);
+  rosters.set(key, r);
+  dbPut('ro:' + key, r);
+}
+
+// Ойыншының барлық топтардағы жалпы ұпайы: қай топқа кірсе де, сол ұпайымен көрінеді
+function totalPoints() {
+  const m = new Map();
+  for (const r of ratings.values()) {
+    for (const [id, e] of Object.entries(r)) {
+      const x = m.get(id) || { p: 0, n: e.n };
+      x.p += e.p || 0; x.n = e.n || x.n;
+      m.set(id, x);
+    }
+  }
+  return m;
+}
 
 function awardPoints(g) {
   const key = String(g.groupChat);
@@ -2273,13 +2315,36 @@ function awardPoints(g) {
   dbPut('r:' + key, r);
 }
 
+const ratingMsgs = new Map();                      // chatId -> соңғы рейтинг хабарламасының id-і
+
+// Ойыншы қазір топта тұр ма (шығып кетсе/шығарылса — жоқ). Анықтай алмасақ, жасырмаймыз.
+async function isChatMember(chat, uid) {
+  const r = await tgApi('getChatMember', { chat_id: chat, user_id: uid }).catch(() => null);
+  if (!r || !r.ok || !r.result) return true;
+  const st = r.result.status;
+  if (st === 'left' || st === 'kicked') return false;
+  if (st === 'restricted' && r.result.is_member === false) return false;
+  return true;
+}
+
 async function showRating(chat) {
-  const t = T(chat);
-  const r = ratings.get(String(chat)) || {};
-  const top = Object.entries(r).filter(([, e]) => e.p > 0).sort((a, b) => b[1].p - a[1].p).slice(0, 10);
-  if (!top.length) return tgApi('sendMessage', { chat_id: chat, text: t.ratingEmpty });
-  const lines = top.map(([id, e], i) => `${MEDALS[i] && i < 3 ? MEDALS[i] : (i + 1) + '.'} ${mention({ id, name: e.n })} — <b>${e.p}</b> ${t.pts}`);
-  return tgApi('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: t.ratingTitle + '\n\n' + lines.join('\n') });
+  const t = T(chat), key = String(chat);
+  const prev = ratingMsgs.get(key);                 // алдыңғы рейтинг өшеді, жаңасы жіберіледі
+  if (prev) { ratingMsgs.delete(key); tgApi('deleteMessage', { chat_id: chat, message_id: prev }).catch(() => {}); }
+  const tot = totalPoints();
+  const ids = new Set([...Object.keys(rosters.get(key) || {}), ...Object.keys(ratings.get(key) || {})]);   // осы топтағы адамдар
+  const cand = [...ids].map(id => [id, tot.get(id)]).filter(([, e]) => e && e.p > 0).sort((a, b) => b[1].p - a[1].p).slice(0, 40);
+  const inChat = await Promise.all(cand.map(([id]) => isChatMember(chat, id)));   // топтан шыққандар көрінбейді; қайта кірсе, ұпайы қайта шығады
+  const top = cand.filter((_, i) => inChat[i]).slice(0, 10);
+  let res;
+  if (!top.length) {
+    res = await tgApi('sendMessage', { chat_id: chat, text: t.ratingEmpty });
+  } else {
+    const lines = top.map(([id, e], i) => `${MEDALS[i] && i < 3 ? MEDALS[i] : (i + 1) + '.'} ${mention({ id, name: e.n })} — <b>${e.p}</b> ${t.pts}`);
+    res = await tgApi('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: t.ratingTitle + '\n\n' + lines.join('\n') });
+  }
+  if (res && res.ok && res.result) ratingMsgs.set(key, res.result.message_id);
+  return res;
 }
 
 /* ---- Ойын біткенде топқа нәтиже: 🥇🥈🥉4️⃣, шығып кеткендерге ❌ (ұпайсыз) ---- */
@@ -2303,7 +2368,14 @@ function postGroupResults(g) {
       + g.seats.filter(s => s.team === g.winTeam).map(s => row(s) + ' <b>+15</b>').join('\n') + '\n\n'
       + g.seats.filter(s => s.team !== g.winTeam).map(s => '▫️ ' + row(s) + ' <b>+0</b>').join('\n');
   }
-  tgApi('sendMessage', { chat_id: g.groupChat, parse_mode: 'HTML', text }).catch(() => {});
+  const plain = text.replace(/<[^>]+>/g, '');
+  tgApi('sendMessage', { chat_id: g.groupChat, parse_mode: 'HTML', text })
+    .then(r => {
+      if (r && r.ok) return;
+      console.error('Нәтиже жіберілмеді:', r && r.description);
+      return tgApi('sendMessage', { chat_id: g.groupChat, text: plain });   // HTML қате болса, қарапайым мәтінмен жібереміз
+    })
+    .catch(e => console.error('Нәтиже қатесі:', e && e.message));
 }
 
 /* ================= Апталық рейтинг: тек кездейсоқ ойын, ТОП 30, 1/2/3-орынға VIP =================
