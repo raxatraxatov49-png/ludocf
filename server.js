@@ -82,6 +82,8 @@ async function upCmd(cmds) {                      // cmds: [['HSET', ...], ...] 
   return out;
 }
 const upSplit = key => { const i = key.indexOf(':'); return ['ludo:' + key.slice(0, i), key.slice(i + 1)]; };
+const upKeyN = new Map();                         // кілт -> қосылғаннан бері Upstash-қа неше рет жазылды (/debug үшін)
+let upCmdN = 0;                                   // қосылғаннан бері Upstash-қа жіберілген жазу командаларының саны
 const upPend = new Map();                         // кілт -> соңғы мән (қатар жазуды біріктіреміз)
 let upTimer = null;
 function upSchedule(ms) { if (!upTimer) upTimer = setTimeout(upFlush, ms); }
@@ -93,6 +95,8 @@ async function upFlush() {
     for (let i = 0; i < batch.length; i += 200) {
       const cmds = batch.slice(i, i + 200).map(([k, v]) => { const [h, f] = upSplit(k); return ['HSET', h, f, JSON.stringify(v)]; });
       await upCmd(cmds);
+      upCmdN += cmds.length;
+      batch.slice(i, i + 200).forEach(([k]) => upKeyN.set(k, (upKeyN.get(k) || 0) + 1));
     }
   } catch (e) {
     console.error('upstash сақтау қатесі:', e && e.message);
@@ -2585,8 +2589,15 @@ function sendRank(u, tab) {
     me: { pos: idx >= 0 ? idx + 1 : 0, pts: myPts } });
 }
 
-// /debug?key=... : өшіп-қосылу журналы. Кілт: DEBUG_KEY (болмаса бот токенінің ': ' кейінгі алғашқы 12 символы)
-const DEBUG_KEY = process.env.DEBUG_KEY || (BOT_TOKEN.split(':')[1] || '').slice(0, 12);
+// /debug?key=... : өшіп-қосылу журналы. Кілт: DEBUG_KEY айнымалысы (болмаса осы жердегі кілт)
+const DEBUG_KEY = process.env.DEBUG_KEY || 'ludo-73f19e860b7b6107';
+function upTop() {
+  const pre = {}; let top = [];
+  for (const [k, n] of upKeyN) { const p = k.split(':')[0]; pre[p] = (pre[p] || 0) + n; if (p !== 'p') top.push([k, n]); }
+  top.sort((a, b) => b[1] - a[1]); top = top.slice(0, 8);
+  const pk = Array.from(upKeyN).filter(([k]) => k.startsWith('p:')).sort((a, b) => b[1] - a[1])[0];
+  return Object.keys(pre).map(p => `${p}: ${pre[p]}`).join(' · ') + (top.length ? '<br>Көп жазылған кілттер: ' + top.map(([k, n]) => `${k}=${n}`).join(', ') : '') + (pk ? `<br>Ең көп жазылған профиль: ${pk[0]}=${pk[1]}` : '');
+}
 function debugPage() {
   const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tm = ms => ms ? new Date(ms + 5 * 3600000).toISOString().replace('T', ' ').slice(0, 19) : '—';   // Қазақстан: UTC+5
@@ -2601,6 +2612,8 @@ function debugPage() {
 <style>body{font:14px system-ui;background:#111;color:#eee;margin:12px}table{border-collapse:collapse;width:100%;margin-bottom:18px}td{border-bottom:1px solid #333;padding:6px 4px;vertical-align:top}small{color:#aaa}h3{color:#f5c542;margin:14px 0 6px}</style>
 <h3>Қазір</h3>
 <div>Қосылған: ${tm(bootAt)} (жұмыс ${dur(Date.now() - bootAt)})<br>Жад: ${rssMb()} MB · профиль: ${profiles.size} · онлайн: ${users.size} · ойын: ${games.size} · сақтау: ${UP ? 'Upstash' : 'Durable Object'}<br>Уақыт: Қазақстан (UTC+5)</div>
+<h3>Upstash жазу (қосылғаннан бері)</h3>
+<div>Барлығы: <b>${upCmdN}</b> команда · күтіп тұрғаны: ${upPend.size}<br>${upTop()}</div>
 <h3>Өшіп-қосылу журналы</h3><table>${rows || '<tr><td>әзірше жазба жоқ</td></tr>'}</table>
 <h3>Соңғы қателер (бот қайта қосылса тазаланады)</h3><table>${errs || '<tr><td>қате жоқ</td></tr>'}</table>`;
 }
