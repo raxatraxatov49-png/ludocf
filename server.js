@@ -1356,6 +1356,53 @@ function saveCfg() {
   dbPut('cfg:stats', stats);
   dbPut('cfg:perms', adminPerms);
 }
+// ───── Бот қашан өшіп-қосылғаны және неге өшкені: журнал (/debug бетінде көрінеді) ─────
+const bootAt = Date.now();
+let bootLog = [];            // [{ t:'start'|'stop'|'crash', at, why, down?, lastAlive?, rss? }] (соңғы 60)
+let prevAlive = null;        // алдыңғы жұмыстың соңғы «тірімін» белгісі
+const errRing = [];          // соңғы қателер (тек жадта)
+{
+  const ce = console.error.bind(console);
+  console.error = (...a) => {
+    try {
+      errRing.push({ at: Date.now(), m: a.map(x => typeof x === 'string' ? x : (x && x.message) || String(x)).join(' ').slice(0, 300) });
+      if (errRing.length > 40) errRing.shift();
+    } catch (e) { /* журнал қатесі ойынды тоқтатпайды */ }
+    ce(...a);
+  };
+}
+const upSec = () => Math.round((Date.now() - bootAt) / 1000);
+const rssMb = () => { try { return Math.round(process.memoryUsage().rss / 1048576); } catch (e) { return 0; } };
+function pushBoot(ev) { bootLog.push(ev); if (bootLog.length > 60) bootLog.shift(); dbPut('cfg:bootlog', bootLog); }
+function beat(extra) { dbPut('cfg:alive', Object.assign({ at: Date.now(), rss: rssMb(), up: upSec() }, extra || {})); }
+function recordBoot() {
+  const last = bootLog[bootLog.length - 1];
+  let why, from = 0;
+  if (last && last.t === 'stop') { why = 'алдыңғы рет: ' + last.why; from = last.at; }
+  else if (last && last.t === 'crash') { why = 'алдыңғы рет: қатемен құлады'; from = last.at; }
+  else if (prevAlive) { why = 'алдыңғы рет: хабарсыз тоқтады (жад таусылды / сервер ұйықтады / қуат үзілді болуы мүмкін)'; from = prevAlive.at; }
+  else why = 'алғашқы іске қосылу';
+  pushBoot({ t: 'start', at: bootAt, why, down: from ? bootAt - from : 0, lastAlive: prevAlive ? prevAlive.at : 0, rss: prevAlive ? prevAlive.rss : 0 });
+  beat();
+  const hb = setInterval(beat, 5 * 60000);   // 5 минут сайын «тірімін» (үзіліс уақытын шамалап білу үшін)
+  if (hb.unref) hb.unref();
+}
+let stopping = false;
+async function onStop(t, why, code) {
+  if (stopping) return; stopping = true;
+  try { pushBoot({ t, at: Date.now(), why, up: upSec(), rss: rssMb() }); beat({ stopped: true }); } catch (e) { /* ештеңе */ }
+  try { if (UP) await Promise.race([upFlush(), new Promise(r => setTimeout(r, 2500))]); else await new Promise(r => setTimeout(r, 400)); } catch (e) { /* ештеңе */ }
+  try { if (typeof process.exit === 'function') process.exit(code); } catch (e) { /* бұл ортада шығу жоқ */ }
+}
+try {
+  if (typeof process.on === 'function') {
+    process.on('SIGTERM', () => onStop('stop', 'SIGTERM: сервер өшірілді / ұйқыға кетті / жаңа деплой', 0));
+    process.on('SIGINT', () => onStop('stop', 'SIGINT: қолмен тоқтатылды', 0));
+    process.on('uncaughtException', err => { console.error('uncaught:', err && err.stack || err); onStop('crash', String((err && err.stack) || err).slice(0, 400), 1); });
+    process.on('unhandledRejection', r => { console.error('unhandled:', r && r.stack || r); });
+  }
+} catch (e) { /* бұл ортада сигналдар жоқ болуы мүмкін */ }
+
 async function loadCfg() {
   try {
     const m = await dbList('cfg:');
@@ -1368,6 +1415,11 @@ async function loadCfg() {
     if (bj && Array.isArray(bj.ids) && bj.i < bj.ids.length) bcJob = bj;
     const pm = m.get('cfg:perms');
     if (pm && typeof pm === 'object') adminPerms = pm;
+    const bl = m.get('cfg:bootlog');
+    if (Array.isArray(bl)) bootLog = bl.slice(-60);
+    const al = m.get('cfg:alive');
+    if (al && typeof al === 'object' && !al.stopped) prevAlive = al;
+    try { recordBoot(); } catch (e) { console.error('bootlog:', e && e.message); }
     const rk = m.get('cfg:rk');
     if (rk && typeof rk === 'object') rkState = rk;
     setTimeout(() => { try { rkRoll(); } catch (e) { console.error('rkRoll:', e && e.message); } }, 8000);
@@ -2533,6 +2585,26 @@ function sendRank(u, tab) {
     me: { pos: idx >= 0 ? idx + 1 : 0, pts: myPts } });
 }
 
+// /debug?key=... : өшіп-қосылу журналы. Кілт: DEBUG_KEY (болмаса бот токенінің ': ' кейінгі алғашқы 12 символы)
+const DEBUG_KEY = process.env.DEBUG_KEY || (BOT_TOKEN.split(':')[1] || '').slice(0, 12);
+function debugPage() {
+  const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tm = ms => ms ? new Date(ms + 5 * 3600000).toISOString().replace('T', ' ').slice(0, 19) : '—';   // Қазақстан: UTC+5
+  const dur = ms => { const m = Math.round(ms / 60000); return m < 1 ? '<1 мин' : m < 120 ? m + ' мин' : (m / 60).toFixed(1) + ' сағ'; };
+  const rows = bootLog.slice().reverse().map(e => {
+    const ic = e.t === 'start' ? '🟢 Қосылды' : e.t === 'stop' ? '🔴 Өшті' : '💥 Құлады';
+    const ex = e.t === 'start' ? (e.down ? `үзіліс: ${dur(e.down)}` + (e.rss ? ` · соңғы жад: ${e.rss} MB` : '') : '') : `жұмыс: ${dur((e.up || 0) * 1000)} · жад: ${e.rss || 0} MB`;
+    return `<tr><td>${tm(e.at)}</td><td>${ic}</td><td>${esc(e.why)}${ex ? '<br><small>' + esc(ex) + '</small>' : ''}</td></tr>`;
+  }).join('');
+  const errs = errRing.slice().reverse().map(e => `<tr><td>${tm(e.at)}</td><td>${esc(e.m)}</td></tr>`).join('');
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ludo debug</title>
+<style>body{font:14px system-ui;background:#111;color:#eee;margin:12px}table{border-collapse:collapse;width:100%;margin-bottom:18px}td{border-bottom:1px solid #333;padding:6px 4px;vertical-align:top}small{color:#aaa}h3{color:#f5c542;margin:14px 0 6px}</style>
+<h3>Қазір</h3>
+<div>Қосылған: ${tm(bootAt)} (жұмыс ${dur(Date.now() - bootAt)})<br>Жад: ${rssMb()} MB · профиль: ${profiles.size} · онлайн: ${users.size} · ойын: ${games.size} · сақтау: ${UP ? 'Upstash' : 'Durable Object'}<br>Уақыт: Қазақстан (UTC+5)</div>
+<h3>Өшіп-қосылу журналы</h3><table>${rows || '<tr><td>әзірше жазба жоқ</td></tr>'}</table>
+<h3>Соңғы қателер (бот қайта қосылса тазаланады)</h3><table>${errs || '<tr><td>қате жоқ</td></tr>'}</table>`;
+}
+
 const server = http.createServer(async (req, res) => {
   const path = (req.url || '/').split('?')[0];
   if (req.method === 'POST' && path === '/telegram-webhook') {
@@ -2544,6 +2616,12 @@ const server = http.createServer(async (req, res) => {
     return res.end('ok');
   }
   if (path === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
+  if (path === '/debug') {
+    const key = new URL(req.url, 'http://x').searchParams.get('key') || '';
+    if (!DEBUG_KEY || key !== DEBUG_KEY) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    return res.end(debugPage());
+  }
   res.writeHead(404);
   res.end('not found');
 });
