@@ -152,8 +152,8 @@ function touchProfile(u, seenNow) {
   if (un && p.username !== un) { p.username = un; changed = true; }
   if (seenNow) p.seen = now;
   // «соңғы көрінген» уақытын Upstash-қа әр қосылғанда емес, 3 сағатта бір рет қана жазамыз (команда мен трафикті үнемдейміз)
-  const seenDue = seenNow && now - (seenSavedAt.get(p.id) || 0) > 3 * 60 * 60000;
-  if (changed || seenDue) { if (seenDue) seenSavedAt.set(p.id, now); playersBaseAt = 0; saveProfile(p); }
+  const seenDue = seenNow && now - Math.max(seenSavedAt.get(p.id) || 0, p.ss || 0) > 3 * 60 * 60000;   // p.ss: соңғы рет сақталған уақыт (қайта қосылғаннан кейін де есте қалады)
+  if (changed || seenDue) { seenSavedAt.set(p.id, now); p.ss = now; playersBaseAt = 0; saveProfile(p); }
   return p;
 }
 
@@ -1354,7 +1354,11 @@ const realId = id => /^\d+$/.test(String(id));
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // статистика ғана өзгергенде тек соны жазамыз (админдер мен рұқсаттарды қайта жазбаймыз: әр ойында 3 команданың орнына 1)
-function saveStats() { dbPut('cfg:stats', stats); }
+let statsTimer = null;
+function saveStats() {   // статистиканы әр ойыннан кейін емес, минутына бір рет жазамыз
+  if (statsTimer) return;
+  statsTimer = setTimeout(() => { statsTimer = null; dbPut('cfg:stats', stats); }, 60000);
+}
 function saveCfg() {
   dbPut('cfg:admins', adminIds);
   dbPut('cfg:stats', stats);
@@ -1388,7 +1392,7 @@ function recordBoot() {
   else why = 'алғашқы іске қосылу';
   pushBoot({ t: 'start', at: bootAt, why, down: from ? bootAt - from : 0, lastAlive: prevAlive ? prevAlive.at : 0, rss: prevAlive ? prevAlive.rss : 0 });
   beat();
-  const hb = setInterval(beat, 5 * 60000);   // 5 минут сайын «тірімін» (үзіліс уақытын шамалап білу үшін)
+  const hb = setInterval(beat, 15 * 60000);   // 15 минут сайын «тірімін» (үзіліс уақытын шамалап білу үшін)
   if (hb.unref) hb.unref();
 }
 let stopping = false;
@@ -2631,7 +2635,7 @@ const server = http.createServer(async (req, res) => {
   if (path === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
   if (path === '/debug') {
     const key = new URL(req.url, 'http://x').searchParams.get('key') || '';
-    if (!DEBUG_KEY || key !== DEBUG_KEY) { res.writeHead(404); return res.end('not found'); }
+    if (!DEBUG_KEY || key !== DEBUG_KEY) { res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('debug v3: кілт дұрыс емес (wrong key)'); }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
     return res.end(debugPage());
   }
