@@ -147,8 +147,8 @@ function touchProfile(u, seenNow) {
   const un = String(u.username || '').toLowerCase();
   if (un && p.username !== un) { p.username = un; changed = true; }
   if (seenNow) p.seen = now;
-  // «соңғы көрінген» уақытын Upstash-қа әр қосылғанда емес, 15 минутта бір рет қана жазамыз (команда мен трафикті үнемдейміз)
-  const seenDue = seenNow && now - (seenSavedAt.get(p.id) || 0) > 15 * 60000;
+  // «соңғы көрінген» уақытын Upstash-қа әр қосылғанда емес, 3 сағатта бір рет қана жазамыз (команда мен трафикті үнемдейміз)
+  const seenDue = seenNow && now - (seenSavedAt.get(p.id) || 0) > 3 * 60 * 60000;
   if (changed || seenDue) { if (seenDue) seenSavedAt.set(p.id, now); playersBaseAt = 0; saveProfile(p); }
   return p;
 }
@@ -193,27 +193,77 @@ function creditRef(friendId, refId, name, avatar) {
   inv.refs = inv.refs || [];
   if (!inv.refs.includes(friendId)) inv.refs.push(friendId);
   const cnt = inv.refs.length;
-  let unlocked = false;
+  let unlocked = false, resumeDays = 0;
   const wasVip = isVip(inv);
-  if (cnt >= VIP_REFS) { inv.vipUntil = Math.max(now, inv.vipUntil || 0) + VIP_MS; inv.refs = []; unlocked = true; }
+  if (cnt >= VIP_REFS) {
+    if (inv.vipPaused > 0) {   // дос кеткендіктен VIP тоқтатылған болса: сақталған күндерден жалғасады
+      resumeDays = Math.max(1, Math.ceil(inv.vipPaused / VIP_DAY_MS));
+      inv.vipUntil = Math.max(now, inv.vipUntil || 0) + inv.vipPaused;
+      inv.vipPaused = 0;
+    } else inv.vipUntil = Math.max(now, inv.vipUntil || 0) + VIP_MS;
+    inv.vipRefs = inv.refs.slice(0, VIP_REFS);   // осы VIP-ті ашқан достар: біреуі кетсе, VIP тоқтатылады
+    inv.refs = [];
+    unlocked = true;
+  }
   saveProfile(inv);
   sendMe(refId);
   if (unlocked) send(users.get(refId), { t: 'vip_unlocked', ext: wasVip });
-  notifyRef(inv, p.name, cnt, unlocked, wasVip);
+  notifyRef(inv, p.name, cnt, unlocked, wasVip, resumeDays);
   return true;
 }
 
 // Дос қосылғанда шақырушыға жеке чатқа хабарлама: «дос кірді, VIP үшін 1 / 7»
-function notifyRef(inv, friendName, cnt, unlocked, ext) {
+function notifyRef(inv, friendName, cnt, unlocked, ext, resumeDays) {
   if (!BOT_TOKEN || DEV) return;
   try {
     const lg = langOf(inv);
     const name = String(friendName || '—').slice(0, 40);
-    const text = unlocked ? L10.refVip[lg](name, cnt, VIP_DAYS, ext) : L10.refJoin[lg](name, cnt, VIP_REFS);
+    const text = resumeDays ? L10.refResume[lg](name, cnt, resumeDays)
+      : unlocked ? L10.refVip[lg](name, cnt, VIP_DAYS, ext) : L10.refJoin[lg](name, cnt, VIP_REFS);
     tgApi('sendMessage', { chat_id: inv.id, text }).catch(() => {});
   } catch (e) { /* хабарлама жіберілмесе де, санақ сақталады */ }
 }
 function onRef(u, refId) { creditRef(u.id, refId, u.name, u.avatar); }
+
+// Шақырылған дос ботты тастап кетсе (бұғаттаса): шақырушыға жеке хабарлама.
+// Егер сол дос VIP ашқан 5 доспен болса — VIP тоқтатылады, қалған күндер сақталады; 5-ке толғанда сол күндерден жалғасады.
+const VIP_DAY_MS = 24 * 60 * 60 * 1000;
+function onFriendLeft(mc) {
+  const st = mc && mc.new_chat_member && mc.new_chat_member.status;
+  if (st !== 'kicked' && st !== 'left') return;
+  const fid = String(mc.chat.id);
+  const f = profiles.get(fid);
+  if (!f || !f.refBy || f.refLeft) return;
+  const inv = profiles.get(String(f.refBy));
+  if (!inv) return;
+  f.refLeft = true; saveProfile(f);   // бір дос үшін бір рет қана
+  const inRefs = (inv.refs || []).includes(fid);
+  const inVip = (inv.vipRefs || []).includes(fid);
+  if (!inRefs && !inVip) return;
+  if (inRefs) inv.refs = inv.refs.filter(x => x !== fid);
+  let pausedDays = 0;
+  if (inVip) {
+    const pool = [...new Set([...(inv.vipRefs || []).filter(x => x !== fid), ...(inv.refs || [])])];
+    if (isVip(inv)) {
+      if (pool.length >= VIP_REFS) { inv.vipRefs = pool.slice(0, VIP_REFS); inv.refs = pool.slice(VIP_REFS); }   // басқа 5 дос бар: VIP сақталады
+      else {
+        const left = inv.vipUntil - Date.now();
+        inv.vipPaused = (inv.vipPaused || 0) + left;
+        inv.vipUntil = 0; inv.vipRefs = []; inv.refs = pool;
+        pausedDays = Math.max(1, Math.ceil(inv.vipPaused / VIP_DAY_MS));
+      }
+    } else inv.vipRefs = inv.vipRefs.filter(x => x !== fid);   // VIP әлдеқашан бітті: ештеңе өзгермейді
+  }
+  saveProfile(inv);
+  sendMe(inv.id);
+  if (!pausedDays && !inRefs) return;
+  if (!BOT_TOKEN || DEV) return;
+  try {
+    const lg = langOf(inv), name = String(f.name || '—').slice(0, 40), n = (inv.refs || []).length;
+    const text = pausedDays ? L10.refPause[lg](name, n, VIP_REFS, pausedDays) : L10.refLeft[lg](name, n, VIP_REFS);
+    tgApi('sendMessage', { chat_id: inv.id, text }).catch(() => {});
+  } catch (e) { /* хабарлама кетпесе де есеп сақталады */ }
+}
 
 function grantSkin(uid, id, charge) {
   const p = profiles.get(uid);
@@ -1177,7 +1227,11 @@ const MAIN_GROUP_URL = process.env.MAIN_GROUP_URL || 'https://t.me/+aXw35eR4SORm
 const MAIN_GROUP_BTN = { kk: '💬 Басты топ', ru: '💬 Главная группа', uz: '💬 Asosiy guruh' };
 
 async function handleUpdate(update) {
-  if (update && update.my_chat_member) return onBotAdded(update.my_chat_member);
+  if (update && update.my_chat_member) {
+    const mc = update.my_chat_member;
+    if (mc.chat && mc.chat.type === 'private') return onFriendLeft(mc);   // жеке чат: қолданушы ботты бұғаттады
+    return onBotAdded(mc);
+  }
   const gch = update && ((update.message && update.message.chat) || (update.callback_query && update.callback_query.message && update.callback_query.message.chat));
   if (gch && gch.type !== 'private') { const gr = touchGroup(gch, true); if (gr && gr.blocked) return; }   // блокталған топта бот жауап бермейді
   if (gch && gch.type !== 'private') {                        // топта көрінген/қосылған адамдарды тізімге жазамыз (рейтингте көрсету үшін)
@@ -1340,6 +1394,21 @@ const L10 = {
     kk: (name, n, days, ext) => `🎉 ${name} сіздің сілтемеңізбен қосылды!\n\n👑 ${n} / ${n}: ` + (ext ? `VIP мерзімі ${days} күнге ұзартылды!` : `сізге ${days} күнге VIP ашылды!`),
     uz: (name, n, days, ext) => `🎉 ${name} sizning havolangiz orqali qo‘shildi!\n\n👑 ${n} / ${n}: ` + (ext ? `VIP muddati ${days} kunga uzaytirildi!` : `sizga ${days} kunlik VIP ochildi!`),
     ru: (name, n, days, ext) => `🎉 ${name} присоединился по вашей ссылке!\n\n👑 ${n} / ${n}: ` + (ext ? `VIP продлён на ${days} дн.!` : `вам открыт VIP на ${days} дн.!`)
+  },
+  refLeft: {
+    kk: (name, n, m) => `😔 ${name} ботты тастап кетті.\n\n👑 VIP үшін: ${n} / ${m}\n${'🟨'.repeat(n)}${'⬜'.repeat(Math.max(0, m - n))}`,
+    uz: (name, n, m) => `😔 ${name} botni tark etdi.\n\n👑 VIP uchun: ${n} / ${m}\n${'🟨'.repeat(n)}${'⬜'.repeat(Math.max(0, m - n))}`,
+    ru: (name, n, m) => `😔 ${name} покинул бота.\n\n👑 До VIP: ${n} / ${m}\n${'🟨'.repeat(n)}${'⬜'.repeat(Math.max(0, m - n))}`
+  },
+  refPause: {
+    kk: (name, n, m, d) => `⚠️ ${name} ботты тастап кетті, сондықтан VIP тоқтатылды.\n\n⏳ Қалған мерзім сақталды: ${d} күн\n👑 ${n} / ${m}\n${'🟨'.repeat(n)}${'⬜'.repeat(Math.max(0, m - n))}\n\nТағы ${Math.max(0, m - n)} дос шақырсаңыз, VIP қалған ${d} күннен жалғасады.`,
+    uz: (name, n, m, d) => `⚠️ ${name} botni tark etdi, shuning uchun VIP to‘xtatildi.\n\n⏳ Qolgan muddat saqlandi: ${d} kun\n👑 ${n} / ${m}\n${'🟨'.repeat(n)}${'⬜'.repeat(Math.max(0, m - n))}\n\nYana ${Math.max(0, m - n)} ta do‘st taklif qilsangiz, VIP qolgan ${d} kundan davom etadi.`,
+    ru: (name, n, m, d) => `⚠️ ${name} покинул бота, поэтому VIP приостановлен.\n\n⏳ Оставшийся срок сохранён: ${d} дн.\n👑 ${n} / ${m}\n${'🟨'.repeat(n)}${'⬜'.repeat(Math.max(0, m - n))}\n\nПригласите ещё ${Math.max(0, m - n)}, и VIP продолжится с оставшихся ${d} дн.`
+  },
+  refResume: {
+    kk: (name, n, d) => `🎉 ${name} сіздің сілтемеңізбен қосылды!\n\n👑 ${n} / ${n}: VIP қайта ашылды, қалған ${d} күннен жалғасады!`,
+    uz: (name, n, d) => `🎉 ${name} sizning havolangiz orqali qo‘shildi!\n\n👑 ${n} / ${n}: VIP qayta ochildi, qolgan ${d} kundan davom etadi!`,
+    ru: (name, n, d) => `🎉 ${name} присоединился по вашей ссылке!\n\n👑 ${n} / ${n}: VIP снова открыт, продолжится с оставшихся ${d} дн.!`
   },
   vip: { kk: n => `👑 Сізге ${n} күнге VIP берілді!`, uz: n => `👑 Sizga ${n} kunlik VIP berildi!`, ru: n => `👑 Вам выдан VIP на ${n} дн.!` }
 };
