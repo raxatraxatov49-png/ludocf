@@ -206,17 +206,20 @@ const EXTRA5 = {
     sk_ruby: 'Лағыл', sk_ruby_d: 'Лағыл тастар · қызыл гауһар, от шашқан жарқыл',
     sk_sakura: 'Сакура', sk_sakura_d: 'Сакура гүлі · інжу қызғылт тастар',
     sk_galaxy: 'Галактика', sk_galaxy_d: 'Жұлдызды тастар · ғарыш түсі мен жарқыл',
-    sk_diamond: 'Алмас', sk_diamond_d: 'Алмас тастар · ең қымбат, құбылған жарқыл' },
+    sk_diamond: 'Алмас', sk_diamond_d: 'Алмас тастар · ең қымбат, құбылған жарқыл',
+    sk_snowman: 'Қар адам', sk_snowman_d: 'Қар добын лақтырады, шанамен сырғанайды · Қыс маусымы' },
   uz: { sk_emerald: 'Zumrad', sk_emerald_d: 'Zumrad toshlar · yashil gavhar bosh, yorqin nur',
     sk_ruby: 'Yoqut', sk_ruby_d: 'Yoqut toshlar · qizil gavhar, olovli yarqiroqlik',
     sk_sakura: 'Sakura', sk_sakura_d: 'Sakura guli · injuday pushti toshlar',
     sk_galaxy: 'Galaktika', sk_galaxy_d: 'Yulduzli toshlar · kosmik tus va yarqiroqlik',
-    sk_diamond: 'Olmos', sk_diamond_d: 'Olmos toshlar · eng qimmat, tovlanuvchi yarqiroqlik' },
+    sk_diamond: 'Olmos', sk_diamond_d: 'Olmos toshlar · eng qimmat, tovlanuvchi yarqiroqlik',
+    sk_snowman: 'Qor odam', sk_snowman_d: 'Qor to‘pini otadi, chanada sirpanadi · Qish mavsumi' },
   ru: { sk_emerald: 'Изумруд', sk_emerald_d: 'Изумрудные фишки · зелёный самоцвет и сияние',
     sk_ruby: 'Рубин', sk_ruby_d: 'Рубиновые фишки · красный самоцвет и огненный блеск',
     sk_sakura: 'Сакура', sk_sakura_d: 'Цветок сакуры · жемчужно-розовые фишки',
     sk_galaxy: 'Галактика', sk_galaxy_d: 'Звёздные фишки · космический цвет и сияние',
-    sk_diamond: 'Алмаз', sk_diamond_d: 'Алмазные фишки · самые дорогие, переливающийся блеск' }
+    sk_diamond: 'Алмаз', sk_diamond_d: 'Алмазные фишки · самые дорогие, переливающийся блеск',
+    sk_snowman: 'Снеговик', sk_snowman_d: 'Бросает снежки и катается на санках · Зимний сезон' }
 };
 Object.keys(EXTRA5).forEach(l => Object.assign(I18N[l], EXTRA5[l]));
 const EXTRA6 = {
@@ -1271,13 +1274,14 @@ $('board').addEventListener('pointerdown', e => {
    ==================================================================== */
 const FPRICE = 15;                                   // барлық скин бағасы (Telegram Stars)
 const MEDAL = n => ['🥇', '🥈', '🥉', '4️⃣'][n - 1] || String(n);
-const SKIN_IDS = ['classic', 'obsidian', 'gold', 'crystal', 'fire', 'ice', 'neon', 'emerald', 'ruby', 'sakura', 'galaxy', 'diamond'];
+const SKIN_IDS = ['classic', 'snowman', 'obsidian', 'gold', 'crystal', 'fire', 'ice', 'neon', 'emerald', 'ruby', 'sakura', 'galaxy', 'diamond'];
 const PREMIUM_IDS = ['emerald', 'ruby', 'sakura', 'galaxy', 'diamond'];   // премиум тастар (30 ⭐)
 const PREMIUM_PRICE = 30;
-const skinPrice = id => id === 'classic' ? 0 : (PREMIUM_IDS.includes(id) ? PREMIUM_PRICE : 15);
+const skinPrice = id => id === 'classic' ? 0 : id === 'snowman' ? 5 : (PREMIUM_IDS.includes(id) ? PREMIUM_PRICE : 15);
 // Әр скиннің көрінісі: пин градиенті, жиек, гем-бас, кубик түсі
 const SKINS = {
   classic:  { pin: ['#8d929e', '#ffffff', '#d5d8df', '#7a7f8b'], stroke: '#2b2f3a', gem: false, bg: 'linear-gradient(145deg,#ffffff,#eef0f7 45%,#c9cedf)', pip: '#111' },
+  snowman:  { pin: ['#8fa6bd', '#ffffff', '#eaf4fc', '#7d96b0'], stroke: '#5d7a99', shape: 'snowman', bg: 'linear-gradient(145deg,#f7fcff,#dcedf9 55%,#b3d3ea)', pip: '#1d4b73' },
   obsidian: { pin: ['#07070b', '#4b4b5c', '#17171f', '#030305'], stroke: '#000', gem: false, bg: 'linear-gradient(145deg,#33343f,#17181f 55%,#09090d)', pip: '#f2f2f7' },
   gold:     { pin: ['#946108', '#ffe58a', '#e2a92b', '#74500a'], stroke: '#6b4a06', gem: false, bg: 'linear-gradient(145deg,#ffe896,#ebb73e 55%,#bb841c)', pip: '#4a3000' },
   crystal:  { pin: ['#b7dcfb', '#ffffff', '#d0eafe', '#8fc3ef'], stroke: '#5aa0d8', gem: true, bg: 'linear-gradient(145deg,#e9f6ff,#b9dcfb 55%,#88bef1)', pip: '#0f3f73' },
@@ -1317,6 +1321,16 @@ function headShape(sk, fill, stroke) {
   } else if (d.shape === 'star') {   // галактика: бесқырлы жұлдыз
     const pts = Array.from({ length: 10 }, (_, i) => { const t = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .15 : .34; return (Math.cos(t) * r).toFixed(3) + ',' + (-.66 + Math.sin(t) * r).toFixed(3); });
     head = `<polygon points="${pts.join(' ')}" fill="${fill}" ${sw}/><circle cy="-.66" r=".05" fill="#fff" fill-opacity=".8"/>`;
+  } else if (d.shape === 'snowman') {   // қар адам: ақ дене, ойыншы түсіндегі бөрік пен шарф
+    const ln = `stroke="#5d7a99" stroke-width=".03"`;
+    head = `<ellipse cy="-.43" rx=".27" ry=".075" fill="${fill}" stroke="${stroke}" stroke-width=".03"/>` +
+      `<circle cy="-.79" r=".21" fill="#fff" ${ln}/>` +
+      `<path d="M-.21 -.83A.21 .21 0 0 1 .21 -.83Z" fill="${fill}" stroke="${stroke}" stroke-width=".03" stroke-linejoin="round"/>` +
+      `<rect x="-.235" y="-.875" width=".47" height=".075" rx=".035" fill="${fill}" stroke="${stroke}" stroke-width=".03"/>` +
+      `<circle cy="-1.06" r=".06" fill="#fff" ${ln}/>` +
+      '<circle cx="-.075" cy="-.76" r=".024" fill="#1b2430"/><circle cx=".075" cy="-.76" r=".024" fill="#1b2430"/>' +
+      '<path d="M0 -.735L.12 -.7L0 -.675Z" fill="#ff8a1f" stroke="#c4560a" stroke-width=".012" stroke-linejoin="round"/>' +
+      '<circle cy="-.26" r=".03" fill="#2b3a4d"/><circle cy="-.15" r=".026" fill="#2b3a4d"/>';
   } else if (d.shape === 'flower') {   // сакура: бес жапырақ
     head = poly(5, .15, -Math.PI / 2).map(p => `<circle cx="${p[0]}" cy="${p[1]}" r=".135" fill="${fill}" ${sw}/>`).join('') + `<circle cy="-.66" r=".085" fill="#fff6c2" stroke="${stroke}" stroke-width=".02"/>`;
   } else if (d.gem) {
@@ -1747,7 +1761,7 @@ function mockInit() {
   const mode = qs.get('mock');
   const names = ['Айгазы', 'Miyirman Utepov', 'Hasil', 'Quruvçi', 'K.K.Dauranbai', 'Aibek', 'Dana', 'Timur'];
   const vip = qs.get('vip') === '1';
-  const cat = [['classic', []], ['obsidian', ['💣', '✴️', '👻', '⛈️']], ['gold', ['💰', '🔨', '🧲', '🍾']], ['crystal', ['💎', '💘', '🌈', '💠']], ['fire', ['🔥', '☄️', '🌋', '🧨']], ['ice', ['❄️', '⛄', '🧊', '🌨️']], ['neon', ['👾', '🚀', '🛸', '🪐']], ['emerald', ['🍀', '🐸', '🌿', '🦎']], ['ruby', ['🌹', '🍷', '💋', '❤️']], ['sakura', ['🌸', '🎀', '🦋', '🍡']], ['galaxy', ['🌌', '⭐', '🌠', '👽']], ['diamond', ['👑', '✨', '🥂', '💍']]]
+  const cat = [['classic', []], ['snowman', ['❄️', '🛷', '🎁', '🎆']], ['obsidian', ['💣', '✴️', '👻', '⛈️']], ['gold', ['💰', '🔨', '🧲', '🍾']], ['crystal', ['💎', '💘', '🌈', '💠']], ['fire', ['🔥', '☄️', '🌋', '🧨']], ['ice', ['❄️', '⛄', '🧊', '🌨️']], ['neon', ['👾', '🚀', '🛸', '🪐']], ['emerald', ['🍀', '🐸', '🌿', '🦎']], ['ruby', ['🌹', '🍷', '💋', '❤️']], ['sakura', ['🌸', '🎀', '🦋', '🍡']], ['galaxy', ['🌌', '⭐', '🌠', '👽']], ['diamond', ['👑', '✨', '🥂', '💍']]]
     .map(a => ({ id: a[0], price: skinPrice(a[0]), stickers: a[1] }));
   onMsg({ t: 'hello', me: { id: '7', name: 'Sen (7)', avatar: null }, bot: 'ludomilliybot', app: '', dnd: false, catalog: cat,
     info: { t: 'me', vip, refs: vip ? 5 : 3, need: 5, pts: 85, wins: 6, games: 21, skin: vip ? 'gold' : 'classic', skins: vip ? [] : ['obsidian'] } });
