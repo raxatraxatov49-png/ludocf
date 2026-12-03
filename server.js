@@ -85,22 +85,26 @@ const upSplit = key => { const i = key.indexOf(':'); return ['ludo:' + key.slice
 const upKeyN = new Map();                         // кілт -> қосылғаннан бері Upstash-қа неше рет жазылды (/debug үшін)
 let upCmdN = 0;                                   // қосылғаннан бері Upstash-қа жіберілген жазу командаларының саны
 const upPend = new Map();                         // кілт -> соңғы мән (қатар жазуды біріктіреміз)
+const upLast = new Map();                         // кілт -> Upstash-қа соңғы жазылған JSON (өзгермесе қайта жазбаймыз)
 let upTimer = null;
 function upSchedule(ms) { if (!upTimer) upTimer = setTimeout(upFlush, ms); }
 async function upFlush() {
   upTimer = null;
   if (!upPend.size) return;
-  const batch = Array.from(upPend); upPend.clear();
+  const batch = Array.from(upPend).map(([k, v]) => [k, v, JSON.stringify(v)]).filter(([k, , j]) => upLast.get(k) !== j);
+  upPend.clear();
+  if (!batch.length) return;
   try {
     for (let i = 0; i < batch.length; i += 200) {
-      const cmds = batch.slice(i, i + 200).map(([k, v]) => { const [h, f] = upSplit(k); return ['HSET', h, f, JSON.stringify(v)]; });
+      const chunk = batch.slice(i, i + 200);
+      const cmds = chunk.map(([k, , j]) => { const [h, f] = upSplit(k); return ['HSET', h, f, j]; });
       await upCmd(cmds);
       upCmdN += cmds.length;
-      batch.slice(i, i + 200).forEach(([k]) => upKeyN.set(k, (upKeyN.get(k) || 0) + 1));
+      chunk.forEach(([k, , j]) => { upLast.set(k, j); upKeyN.set(k, (upKeyN.get(k) || 0) + 1); });
     }
   } catch (e) {
     console.error('upstash сақтау қатесі:', e && e.message);
-    batch.forEach(([k, v]) => { if (!upPend.has(k)) upPend.set(k, v); });   // қайта көреміз
+    batch.forEach(([k, v, j]) => { if (upLast.get(k) !== j && !upPend.has(k)) upPend.set(k, v); });   // қайта көреміз
     upSchedule(5000);
   }
 }
@@ -114,7 +118,7 @@ async function upList(prefix) {
 }
 function dbPut(key, val) {
   try {
-    if (UP) { upPend.set(key, val); upSchedule(250); }
+    if (UP) { upPend.set(key, val); upSchedule(5000); }   // 5 секундта бір рет біріктіріп жазамыз (шашка ботындағыдай)
     else if (CF.putNow) Promise.resolve(CF.putNow(key, val)).catch(() => {});
   } catch (e) { /* сақтау қатесі ойынды тоқтатпайды */ }
 }
