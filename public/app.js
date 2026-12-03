@@ -524,6 +524,77 @@ function snowmanFigure(body, fill, stroke) {
     '<path d="M0 -.665L.12 -.635L0 -.605Z" fill="#ff8a1f" stroke="#c4560a" stroke-width=".012" stroke-linejoin="round"/>' +
     '<circle cy="-.38" r=".026" fill="#2b3a4d"/><circle cy="-.27" r=".026" fill="#2b3a4d"/><circle cy="-.16" r=".026" fill="#2b3a4d"/>';
 }
+// Дүкен тастарының әрқайсысы — өз пішіні бар фигура (классик пин емес). Акцент ойыншының түсімен боялады
+const FIG_SH = '<ellipse cy="-.01" rx=".3" ry=".06" fill="#000" fill-opacity=".2"/>';
+const figLg = (id, a, b) => `<linearGradient id="fg_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const figRg = (id, a, b) => `<radialGradient id="fg_${id}" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
+function figureOf(f, fill, stroke, bodyUrl) {
+  const sw = (c, w) => `stroke="${c}" stroke-width="${w || .03}" stroke-linejoin="round"`;
+  const pot = `<path d="M-.2 -.22H.2L.15 -.02H-.15Z" fill="${fill}" ${sw(stroke)}/><rect x="-.23" y="-.27" width=".46" height=".07" rx=".03" fill="${fill}" ${sw(stroke)}/>`;
+  switch (f) {
+    case 'snowman': return snowmanFigure(bodyUrl, fill, stroke);
+    case 'bomb': return figRg('bomb', '#6a6a82', '#0a0a10') + FIG_SH +   // обсидиан: бомба
+      `<circle cy="-.38" r=".34" fill="url(#fg_bomb)" ${sw('#000')}/>` +
+      `<path d="M-.34 -.38A.34 .11 0 0 0 .34 -.38" fill="none" stroke="${fill}" stroke-width=".075"/>` +
+      `<rect x="-.1" y="-.8" width=".2" height=".1" rx=".03" fill="#3a3a48" ${sw('#000')}/>` +
+      '<path d="M0 -.8Q.08 -.95 .22 -.9" fill="none" stroke="#b88a4a" stroke-width=".04" stroke-linecap="round"/>' +
+      '<path d="M.22 -1.02L.245 -.95L.32 -.93L.25 -.9L.22 -.82L.195 -.89L.12 -.92L.195 -.95Z" fill="#ffd23f" stroke="#e8410c" stroke-width=".015"/>' +
+      '<ellipse cx="-.14" cy="-.55" rx=".08" ry=".05" fill="#fff" fill-opacity=".35" transform="rotate(-30 -.14 -.55)"/>';
+    case 'trophy': return figLg('gold', '#fff1a0', '#d9a021') + FIG_SH +   // алтын: кубок
+      `<rect x="-.23" y="-.1" width=".46" height=".1" rx=".025" fill="${fill}" ${sw(stroke)}/>` +
+      `<rect x="-.06" y="-.32" width=".12" height=".24" fill="url(#fg_gold)" ${sw('#6b4a06')}/>` +
+      `<path d="M-.3 -1.02H.3C.3 -.62 .16 -.4 0 -.4C-.16 -.4 -.3 -.62 -.3 -1.02Z" fill="url(#fg_gold)" ${sw('#6b4a06')}/>` +
+      '<path d="M-.3 -.94C-.5 -.94 -.5 -.64 -.22 -.6M.3 -.94C.5 -.94 .5 -.64 .22 -.6" fill="none" stroke="#d9a021" stroke-width=".05" stroke-linecap="round"/>' +
+      `<circle cy="-.74" r=".12" fill="${fill}" ${sw(stroke)}/>` +
+      '<ellipse cx="-.15" cy="-.9" rx=".04" ry=".08" fill="#fff" fill-opacity=".6" transform="rotate(12 -.15 -.9)"/>';
+    case 'shards': {   // кристалл: үш мұз-кристалл
+      const sh = (x, rot, h, w) => `<g transform="translate(${x} 0) rotate(${rot})"><path d="M${-w} -.04L${-w} ${-h + .2}L0 ${-h}L${w} ${-h + .2}L${w} -.04Z" fill="${fill}" ${sw(stroke)}/>` +
+        `<path d="M${-w} ${-h + .2}L0 ${-h}L0 -.04L${-w} -.04Z" fill="#fff" fill-opacity=".28"/><path d="M0 ${-h}L0 -.04M${-w} ${-h + .2}L${w} ${-h + .2}" stroke="#fff" stroke-opacity=".6" stroke-width=".02"/></g>`;
+      return FIG_SH + sh(-.24, -15, .6, .1) + sh(.24, 15, .52, .1) + sh(0, 0, 1.02, .15);
+    }
+    case 'flame': return figLg('flame', '#ffc94a', '#e8410c') + FIG_SH +   // от: жалын
+      `<path d="M0 -1.08C.1 -.9 .38 -.72 .36 -.36C.34 -.1 .16 -.02 0 -.02C-.16 -.02 -.34 -.1 -.36 -.36C-.38 -.62 -.16 -.64 -.12 -.84C-.1 -.94 -.04 -.98 0 -1.08Z" fill="url(#fg_flame)" ${sw('#7a1a00')}/>` +
+      `<path d="M0 -.72C.1 -.56 .22 -.46 .2 -.26C.18 -.12 .09 -.07 0 -.07C-.09 -.07 -.18 -.12 -.2 -.26C-.22 -.46 -.09 -.54 0 -.72Z" fill="${fill}" ${sw(stroke, .025)}/>` +
+      '<ellipse cy="-.2" rx=".08" ry=".1" fill="#fff6c2" fill-opacity=".85"/>';
+    case 'cube': return FIG_SH +   // мұз: мұз текшесі
+      '<path d="M-.36 -.72L0 -.54V-.06L-.36 -.24Z" fill="#b8e2f7" ' + sw('#3f86ab') + '/>' +
+      '<path d="M0 -.54L.36 -.72V-.24L0 -.06Z" fill="#8fcdee" ' + sw('#3f86ab') + '/>' +
+      `<path d="M0 -.9L.36 -.72L0 -.54L-.36 -.72Z" fill="${fill}" ${sw(stroke)}/>` +
+      '<path d="M-.18 -.5V-.34M-.25 -.46L-.11 -.38M-.25 -.38L-.11 -.46M.18 -.5V-.34M.11 -.46L.25 -.38M.11 -.38L.25 -.46" fill="none" stroke="#fff" stroke-width=".025" stroke-linecap="round"/>';
+    case 'rocket': return figLg('rocket', '#c9a2ff', '#6a2cd6') + FIG_SH +   // неон: зымыран
+      '<path d="M-.1 -.17L0 0L.1 -.17Z" fill="#ffd23f" stroke="#e8410c" stroke-width=".02"/>' +
+      `<path d="M-.22 -.42L-.42 -.12L-.22 -.2Z" fill="${fill}" ${sw(stroke)}/><path d="M.22 -.42L.42 -.12L.22 -.2Z" fill="${fill}" ${sw(stroke)}/>` +
+      `<path d="M0 -1.1C.2 -.92 .25 -.62 .23 -.36L.23 -.16H-.23L-.23 -.36C-.25 -.62 -.2 -.92 0 -1.1Z" fill="url(#fg_rocket)" ${sw('#12062b')}/>` +
+      `<path d="M0 -1.1C.1 -1 .17 -.9 .2 -.8H-.2C-.17 -.9 -.1 -1 0 -1.1Z" fill="${fill}" ${sw(stroke, .02)}/>` +
+      '<circle cy="-.6" r=".1" fill="#e8fbff" ' + sw('#12062b') + '/><circle cx="-.03" cy="-.63" r=".035" fill="#fff"/>';
+    case 'clover': return figRg('clover', '#6dffb8', '#0f9b52') + FIG_SH +   // зүмірет: төрт жапырақты беде
+      '<path d="M0 -.62C.06 -.42 -.05 -.3 0 -.2" fill="none" stroke="#1a7a45" stroke-width=".05" stroke-linecap="round"/>' +
+      [0, 90, 180, 270].map(r => `<g transform="translate(0 -.64) rotate(${r})"><path d="M0 0C-.26 -.16 -.28 -.34 -.14 -.36C-.06 -.37 0 -.31 0 -.27C0 -.31 .06 -.37 .14 -.36C.28 -.34 .26 -.16 0 0Z" fill="url(#fg_clover)" ${sw('#065c26', .025)}/></g>`).join('') +
+      `<circle cy="-.64" r=".085" fill="${fill}" ${sw(stroke, .025)}/>` + pot;
+    case 'heart': return FIG_SH +   // лағыл: жүрек
+      `<path d="M-.07 -.2H.07L.15 -.02H-.15Z" fill="#5b0a1f" ${sw('#2a000b')}/>` +
+      `<path d="M0 -.2C-.5 -.5 -.42 -.98 -.18 -1C-.06 -1.01 0 -.92 0 -.86C0 -.92 .06 -1.01 .18 -1C.42 -.98 .5 -.5 0 -.2Z" fill="${fill}" ${sw(stroke, .035)}/>` +
+      '<path d="M-.3 -.8L0 -.2L.3 -.8M-.18 -1L-.1 -.62L.1 -.62L.18 -1M-.1 -.62L0 -.86L.1 -.62" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".02"/>' +
+      '<ellipse cx="-.24" cy="-.82" rx=".07" ry=".1" fill="#fff" fill-opacity=".6" transform="rotate(25 -.24 -.82)"/>';
+    case 'blossom': return figRg('sak', '#fff3f8', '#ff9ec4') + FIG_SH +   // сакура: гүл
+      '<path d="M0 -.55C.06 -.4 -.05 -.3 0 -.2" fill="none" stroke="#5a9a4a" stroke-width=".05" stroke-linecap="round"/>' +
+      '<ellipse cx=".13" cy="-.36" rx=".1" ry=".045" fill="#7bbf5a" stroke="#4d8a3a" stroke-width=".02" transform="rotate(-30 .13 -.36)"/>' +
+      Array.from({ length: 5 }, (_, i) => { const t = -Math.PI / 2 + i * Math.PI * 2 / 5; return `<circle cx="${(Math.cos(t) * .2).toFixed(3)}" cy="${(-.72 + Math.sin(t) * .2).toFixed(3)}" r=".17" fill="url(#fg_sak)" ${sw('#c4527c', .025)}/>`; }).join('') +
+      `<circle cy="-.72" r=".1" fill="${fill}" ${sw(stroke, .025)}/>` + pot;
+    case 'planet': return figRg('gal', '#8f7bff', '#17104a') + FIG_SH +   // галактика: сақиналы планета
+      `<ellipse cy="-.04" rx=".2" ry=".05" fill="#2a2470" ${sw('#020212')}/><rect x="-.04" y="-.4" width=".08" height=".36" fill="#3a2f8f" ${sw('#020212', .02)}/>` +
+      `<g transform="rotate(-18 0 -.68)"><ellipse cy="-.68" rx=".47" ry=".12" fill="none" stroke="${fill}" stroke-width=".07"/></g>` +
+      `<circle cy="-.68" r=".3" fill="url(#fg_gal)" ${sw('#020212')}/>` +
+      `<g transform="rotate(-18 0 -.68)"><path d="M-.47 -.68A.47 .12 0 0 0 .47 -.68" fill="none" stroke="${fill}" stroke-width=".07"/></g>` +
+      '<path d="M.34 -1.04L.36 -.98L.42 -.96L.36 -.94L.34 -.88L.32 -.94L.26 -.96L.32 -.98Z" fill="#ffe27a"/><circle cx="-.36" cy="-.98" r=".022" fill="#ffe27a"/>';
+    case 'crown': return figLg('crown', '#ffffff', '#c9d6f0') + FIG_SH +   // алмас: тәж
+      `<path d="M-.34 -.06L-.38 -.66L-.17 -.44L0 -.78L.17 -.44L.38 -.66L.34 -.06Z" fill="url(#fg_crown)" ${sw('#4d6a8a')}/>` +
+      `<rect x="-.34" y="-.19" width=".68" height=".12" rx=".03" fill="${fill}" ${sw(stroke)}/>` +
+      [[-.38, -.68], [0, -.8], [.38, -.68]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r=".06" fill="${fill}" ${sw(stroke, .025)}/>`).join('') +
+      '<path d="M-.2 -.4L-.12 -.3M.2 -.4L.12 -.3" stroke="#4d6a8a" stroke-opacity=".35" stroke-width=".02"/>';
+    default: return '';
+  }
+}
 function tokEl(key, c) {
   if (tokEls[key]) return tokEls[key];
   const sk = skinOfColor(c);
@@ -532,7 +603,7 @@ function tokEl(key, c) {
   g.innerHTML = '<circle class="halo" r=".52" cy="-.3"/>' + '<circle r=".5" cy="-.45" fill="transparent"/>' +
     '<ellipse class="gring" rx=".3" ry=".27" fill="none" stroke="#8c2323" stroke-width=".075"/>' +
     '<g class="lift">' +
-    (SKINS[sk].shape === 'snowman' ? snowmanFigure('url(#bp_' + sk + ')', `url(#ph${c})`, CD[c]) :
+    (SKINS[sk].fig ? figureOf(SKINS[sk].fig, `url(#ph${c})`, CD[c], 'url(#bp_' + sk + ')') :
     `<path d="${PIN}" fill="#000" fill-opacity=".28" transform="translate(.07 .05)"/>` +
     `<path d="${PIN}" fill="url(#bp_${sk})" stroke="${SKINS[sk].stroke}" stroke-width=".035"/>` +
     headShape(sk, `url(#ph${c})`, CD[c]) +
@@ -1299,19 +1370,19 @@ const skinPrice = id => id === 'classic' ? 0 : id === 'snowman' ? 5 : (PREMIUM_I
 // Әр скиннің көрінісі: пин градиенті, жиек, гем-бас, кубик түсі
 const SKINS = {
   classic:  { pin: ['#8d929e', '#ffffff', '#d5d8df', '#7a7f8b'], stroke: '#2b2f3a', gem: false, bg: 'linear-gradient(145deg,#ffffff,#eef0f7 45%,#c9cedf)', pip: '#111' },
-  snowman:  { pin: ['#c9dcee', '#ffffff', '#f4faff', '#b4cde4'], stroke: '#5d7a99', shape: 'snowman', bg: 'linear-gradient(145deg,#f7fcff,#dcedf9 55%,#b3d3ea)', pip: '#1d4b73' },
-  obsidian: { pin: ['#07070b', '#4b4b5c', '#17171f', '#030305'], stroke: '#000', gem: false, bg: 'linear-gradient(145deg,#33343f,#17181f 55%,#09090d)', pip: '#f2f2f7' },
-  gold:     { pin: ['#946108', '#ffe58a', '#e2a92b', '#74500a'], stroke: '#6b4a06', gem: false, bg: 'linear-gradient(145deg,#ffe896,#ebb73e 55%,#bb841c)', pip: '#4a3000' },
-  crystal:  { pin: ['#b7dcfb', '#ffffff', '#d0eafe', '#8fc3ef'], stroke: '#5aa0d8', gem: true, bg: 'linear-gradient(145deg,#e9f6ff,#b9dcfb 55%,#88bef1)', pip: '#0f3f73' },
-  fire:     { pin: ['#4d0b00', '#ff9a2a', '#e8410c', '#340700'], stroke: '#340700', gem: false, bg: 'linear-gradient(145deg,#ffb347,#ff5a1f 55%,#b81d00)', pip: '#fff7e0' },
-  ice:      { pin: ['#6fa7c9', '#f4fcff', '#c1e8f8', '#5e93b5'], stroke: '#2f6b8e', gem: true, bg: 'linear-gradient(145deg,#f3fcff,#c0eafb 55%,#8fd1ef)', pip: '#0b4a6e' },
-  neon:     { pin: ['#2a0a4d', '#b774ff', '#6a2cd6', '#10031f'], stroke: '#0b0220', gem: false, glow: '#b36bff', bg: 'linear-gradient(145deg,#2c0f59,#12062b)', pip: '#4dffb8' },
+  snowman:  { pin: ['#c9dcee', '#ffffff', '#f4faff', '#b4cde4'], stroke: '#5d7a99', fig: 'snowman', bg: 'linear-gradient(145deg,#f7fcff,#dcedf9 55%,#b3d3ea)', pip: '#1d4b73' },
+  obsidian: { fig: 'bomb', pin: ['#07070b', '#4b4b5c', '#17171f', '#030305'], stroke: '#000', gem: false, bg: 'linear-gradient(145deg,#33343f,#17181f 55%,#09090d)', pip: '#f2f2f7' },
+  gold:     { fig: 'trophy', pin: ['#946108', '#ffe58a', '#e2a92b', '#74500a'], stroke: '#6b4a06', gem: false, bg: 'linear-gradient(145deg,#ffe896,#ebb73e 55%,#bb841c)', pip: '#4a3000' },
+  crystal:  { fig: 'shards', pin: ['#b7dcfb', '#ffffff', '#d0eafe', '#8fc3ef'], stroke: '#5aa0d8', gem: true, bg: 'linear-gradient(145deg,#e9f6ff,#b9dcfb 55%,#88bef1)', pip: '#0f3f73' },
+  fire:     { fig: 'flame', pin: ['#4d0b00', '#ff9a2a', '#e8410c', '#340700'], stroke: '#340700', gem: false, bg: 'linear-gradient(145deg,#ffb347,#ff5a1f 55%,#b81d00)', pip: '#fff7e0' },
+  ice:      { fig: 'cube', pin: ['#6fa7c9', '#f4fcff', '#c1e8f8', '#5e93b5'], stroke: '#2f6b8e', gem: true, bg: 'linear-gradient(145deg,#f3fcff,#c0eafb 55%,#8fd1ef)', pip: '#0b4a6e' },
+  neon:     { fig: 'rocket', pin: ['#2a0a4d', '#b774ff', '#6a2cd6', '#10031f'], stroke: '#0b0220', gem: false, glow: '#b36bff', bg: 'linear-gradient(145deg,#2c0f59,#12062b)', pip: '#4dffb8' },
   // --- Премиум тастар (30 ⭐): ерекше бас пішіні, жарқыл және кубик түсі ---
-  emerald:  { pin: ['#04301c', '#7dffc4', '#12b765', '#03281a'], stroke: '#02200f', shape: 'hex', glow: '#34e89e', bg: 'linear-gradient(145deg,#6bffb8,#12b765 55%,#046b3a)', pip: '#03301b' },
-  ruby:     { pin: ['#3a0010', '#ff6b88', '#d3133f', '#2a000b'], stroke: '#2a000b', gem: true, glow: '#ff3d63', bg: 'linear-gradient(145deg,#ff6b88,#c9103a 55%,#650018)', pip: '#fff1f4' },
-  sakura:   { pin: ['#b34a73', '#fff3f8', '#ffc1d8', '#9f3a62'], stroke: '#8a2c52', shape: 'flower', glow: '#ff9ec4', bg: 'linear-gradient(145deg,#fff3f8,#ffc9de 55%,#f28bb3)', pip: '#7a1d44' },
-  galaxy:   { pin: ['#070726', '#9a8cff', '#3a24a8', '#040418'], stroke: '#020212', shape: 'star', glow: '#8f7bff', bg: 'linear-gradient(145deg,#3b2a94,#17104a 55%,#07061f)', pip: '#ffe27a' },
-  diamond:  { pin: ['#8aa3bd', '#ffffff', '#dcecff', '#7f98b3'], stroke: '#4d6a8a', shape: 'cut', glow: '#c6e6ff', bg: 'linear-gradient(145deg,#ffffff,#e4ecff 38%,#f1e3ff 68%,#d9f4ff)', pip: '#2f3a6b' }
+  emerald:  { fig: 'clover', pin: ['#04301c', '#7dffc4', '#12b765', '#03281a'], stroke: '#02200f', shape: 'hex', glow: '#34e89e', bg: 'linear-gradient(145deg,#6bffb8,#12b765 55%,#046b3a)', pip: '#03301b' },
+  ruby:     { fig: 'heart', pin: ['#3a0010', '#ff6b88', '#d3133f', '#2a000b'], stroke: '#2a000b', gem: true, glow: '#ff3d63', bg: 'linear-gradient(145deg,#ff6b88,#c9103a 55%,#650018)', pip: '#fff1f4' },
+  sakura:   { fig: 'blossom', pin: ['#b34a73', '#fff3f8', '#ffc1d8', '#9f3a62'], stroke: '#8a2c52', shape: 'flower', glow: '#ff9ec4', bg: 'linear-gradient(145deg,#fff3f8,#ffc9de 55%,#f28bb3)', pip: '#7a1d44' },
+  galaxy:   { fig: 'planet', pin: ['#070726', '#9a8cff', '#3a24a8', '#040418'], stroke: '#020212', shape: 'star', glow: '#8f7bff', bg: 'linear-gradient(145deg,#3b2a94,#17104a 55%,#07061f)', pip: '#ffe27a' },
+  diamond:  { fig: 'crown', pin: ['#8aa3bd', '#ffffff', '#dcecff', '#7f98b3'], stroke: '#4d6a8a', shape: 'cut', glow: '#c6e6ff', bg: 'linear-gradient(145deg,#ffffff,#e4ecff 38%,#f1e3ff 68%,#d9f4ff)', pip: '#2f3a6b' }
 };
 const skinKey = k => (SKINS[k] ? k : 'classic');
 function skinOfColor(c) {
@@ -1629,7 +1700,7 @@ function previewSVG(id) {
   let body = '';
   for (let c = 0; c < 4; c++) {
     defs += `<radialGradient id="${id}_h${c}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${CL[c]}"/><stop offset=".55" stop-color="${C[c]}"/><stop offset="1" stop-color="${CD[c]}"/></radialGradient>`;
-    body += d.shape === 'snowman' ? `<g transform="translate(${c * 1.15},0)">${snowmanFigure(`url(#${id}_p)`, `url(#${id}_h${c})`, CD[c])}</g>` :
+    body += d.fig ? `<g transform="translate(${c * 1.15},0)">${figureOf(d.fig, `url(#${id}_h${c})`, CD[c], `url(#${id}_p)`)}</g>` :
       `<g transform="translate(${c * 1.15},0)"><ellipse cy="0" rx=".34" ry=".08" fill="#000" opacity=".18"/>` +
       `<path d="${PIN}" fill="url(#${id}_p)" stroke="${d.stroke}" stroke-width=".035"/>` +
       headShape(id, `url(#${id}_h${c})`, CD[c]) +
