@@ -507,6 +507,23 @@ const tokEls = {};
 const SVGNS = 'http://www.w3.org/2000/svg';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PIN = 'M0 -.02C-.2 -.3 -.4 -.45 -.4 -.66A.4 .4 0 1 1 .4 -.66C.4 -.45 .2 -.3 0 -.02Z';
+// «Қар адам»: пин емес, толық қар адам. Бөрік, шарф және қолғап ойыншының түсімен
+function snowmanFigure(body, fill, stroke) {
+  const ol = 'stroke="#6b86a6" stroke-width=".03"', cs = `fill="${fill}" stroke="${stroke}" stroke-width=".025"`;
+  return '<ellipse cy="-.01" rx=".32" ry=".06" fill="#000" fill-opacity=".2"/>' +
+    '<g stroke="#6a4a2b" stroke-width=".04" stroke-linecap="round"><line x1="-.2" y1="-.34" x2="-.4" y2="-.5"/><line x1=".2" y1="-.34" x2=".4" y2="-.5"/></g>' +
+    `<circle cx="-.4" cy="-.5" r=".06" ${cs}/><circle cx=".4" cy="-.5" r=".06" ${cs}/>` +
+    `<circle cy="-.27" r=".27" fill="${body}" ${ol}/>` +
+    `<circle cy="-.73" r=".21" fill="${body}" ${ol}/>` +
+    `<path d="M.07 -.5L.21 -.36L.13 -.31L.02 -.46Z" ${cs} stroke-linejoin="round"/>` +
+    `<ellipse cy="-.53" rx=".22" ry=".055" ${cs}/>` +
+    `<path d="M-.21 -.78A.21 .2 0 0 1 .21 -.78Z" ${cs} stroke-linejoin="round"/>` +
+    `<rect x="-.235" y="-.83" width=".47" height=".075" rx=".035" ${cs}/>` +
+    `<circle cy="-1.02" r=".055" fill="#fff" ${ol}/>` +
+    '<circle cx="-.07" cy="-.69" r=".024" fill="#1b2430"/><circle cx=".07" cy="-.69" r=".024" fill="#1b2430"/>' +
+    '<path d="M0 -.665L.12 -.635L0 -.605Z" fill="#ff8a1f" stroke="#c4560a" stroke-width=".012" stroke-linejoin="round"/>' +
+    '<circle cy="-.38" r=".026" fill="#2b3a4d"/><circle cy="-.27" r=".026" fill="#2b3a4d"/><circle cy="-.16" r=".026" fill="#2b3a4d"/>';
+}
 function tokEl(key, c) {
   if (tokEls[key]) return tokEls[key];
   const sk = skinOfColor(c);
@@ -515,10 +532,11 @@ function tokEl(key, c) {
   g.innerHTML = '<circle class="halo" r=".52" cy="-.3"/>' + '<circle r=".5" cy="-.45" fill="transparent"/>' +
     '<ellipse class="gring" rx=".3" ry=".27" fill="none" stroke="#8c2323" stroke-width=".075"/>' +
     '<g class="lift">' +
+    (SKINS[sk].shape === 'snowman' ? snowmanFigure('url(#bp_' + sk + ')', `url(#ph${c})`, CD[c]) :
     `<path d="${PIN}" fill="#000" fill-opacity=".28" transform="translate(.07 .05)"/>` +
     `<path d="${PIN}" fill="url(#bp_${sk})" stroke="${SKINS[sk].stroke}" stroke-width=".035"/>` +
     headShape(sk, `url(#ph${c})`, CD[c]) +
-    '<ellipse cx="-.08" cy="-.75" rx=".09" ry=".05" fill="#fff" fill-opacity=".65" transform="rotate(-30 -.08 -.75)"/>' +
+    '<ellipse cx="-.08" cy="-.75" rx=".09" ry=".05" fill="#fff" fill-opacity=".65" transform="rotate(-30 -.08 -.75)"/>') +
     '</g>';
   $('toks').appendChild(g);
   tokEls[key] = g;
@@ -1281,7 +1299,7 @@ const skinPrice = id => id === 'classic' ? 0 : id === 'snowman' ? 5 : (PREMIUM_I
 // Әр скиннің көрінісі: пин градиенті, жиек, гем-бас, кубик түсі
 const SKINS = {
   classic:  { pin: ['#8d929e', '#ffffff', '#d5d8df', '#7a7f8b'], stroke: '#2b2f3a', gem: false, bg: 'linear-gradient(145deg,#ffffff,#eef0f7 45%,#c9cedf)', pip: '#111' },
-  snowman:  { pin: ['#8fa6bd', '#ffffff', '#eaf4fc', '#7d96b0'], stroke: '#5d7a99', shape: 'snowman', bg: 'linear-gradient(145deg,#f7fcff,#dcedf9 55%,#b3d3ea)', pip: '#1d4b73' },
+  snowman:  { pin: ['#c9dcee', '#ffffff', '#f4faff', '#b4cde4'], stroke: '#5d7a99', shape: 'snowman', bg: 'linear-gradient(145deg,#f7fcff,#dcedf9 55%,#b3d3ea)', pip: '#1d4b73' },
   obsidian: { pin: ['#07070b', '#4b4b5c', '#17171f', '#030305'], stroke: '#000', gem: false, bg: 'linear-gradient(145deg,#33343f,#17181f 55%,#09090d)', pip: '#f2f2f7' },
   gold:     { pin: ['#946108', '#ffe58a', '#e2a92b', '#74500a'], stroke: '#6b4a06', gem: false, bg: 'linear-gradient(145deg,#ffe896,#ebb73e 55%,#bb841c)', pip: '#4a3000' },
   crystal:  { pin: ['#b7dcfb', '#ffffff', '#d0eafe', '#8fc3ef'], stroke: '#5aa0d8', gem: true, bg: 'linear-gradient(145deg,#e9f6ff,#b9dcfb 55%,#88bef1)', pip: '#0f3f73' },
@@ -1321,16 +1339,6 @@ function headShape(sk, fill, stroke) {
   } else if (d.shape === 'star') {   // галактика: бесқырлы жұлдыз
     const pts = Array.from({ length: 10 }, (_, i) => { const t = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .15 : .34; return (Math.cos(t) * r).toFixed(3) + ',' + (-.66 + Math.sin(t) * r).toFixed(3); });
     head = `<polygon points="${pts.join(' ')}" fill="${fill}" ${sw}/><circle cy="-.66" r=".05" fill="#fff" fill-opacity=".8"/>`;
-  } else if (d.shape === 'snowman') {   // қар адам: ақ дене, ойыншы түсіндегі бөрік пен шарф
-    const ln = `stroke="#5d7a99" stroke-width=".03"`;
-    head = `<ellipse cy="-.43" rx=".27" ry=".075" fill="${fill}" stroke="${stroke}" stroke-width=".03"/>` +
-      `<circle cy="-.79" r=".21" fill="#fff" ${ln}/>` +
-      `<path d="M-.21 -.83A.21 .21 0 0 1 .21 -.83Z" fill="${fill}" stroke="${stroke}" stroke-width=".03" stroke-linejoin="round"/>` +
-      `<rect x="-.235" y="-.875" width=".47" height=".075" rx=".035" fill="${fill}" stroke="${stroke}" stroke-width=".03"/>` +
-      `<circle cy="-1.06" r=".06" fill="#fff" ${ln}/>` +
-      '<circle cx="-.075" cy="-.76" r=".024" fill="#1b2430"/><circle cx=".075" cy="-.76" r=".024" fill="#1b2430"/>' +
-      '<path d="M0 -.735L.12 -.7L0 -.675Z" fill="#ff8a1f" stroke="#c4560a" stroke-width=".012" stroke-linejoin="round"/>' +
-      '<circle cy="-.26" r=".03" fill="#2b3a4d"/><circle cy="-.15" r=".026" fill="#2b3a4d"/>';
   } else if (d.shape === 'flower') {   // сакура: бес жапырақ
     head = poly(5, .15, -Math.PI / 2).map(p => `<circle cx="${p[0]}" cy="${p[1]}" r=".135" fill="${fill}" ${sw}/>`).join('') + `<circle cy="-.66" r=".085" fill="#fff6c2" stroke="${stroke}" stroke-width=".02"/>`;
   } else if (d.gem) {
@@ -1621,12 +1629,13 @@ function previewSVG(id) {
   let body = '';
   for (let c = 0; c < 4; c++) {
     defs += `<radialGradient id="${id}_h${c}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${CL[c]}"/><stop offset=".55" stop-color="${C[c]}"/><stop offset="1" stop-color="${CD[c]}"/></radialGradient>`;
-    body += `<g transform="translate(${c * 1.15},0)"><ellipse cy="0" rx=".34" ry=".08" fill="#000" opacity=".18"/>` +
+    body += d.shape === 'snowman' ? `<g transform="translate(${c * 1.15},0)">${snowmanFigure(`url(#${id}_p)`, `url(#${id}_h${c})`, CD[c])}</g>` :
+      `<g transform="translate(${c * 1.15},0)"><ellipse cy="0" rx=".34" ry=".08" fill="#000" opacity=".18"/>` +
       `<path d="${PIN}" fill="url(#${id}_p)" stroke="${d.stroke}" stroke-width=".035"/>` +
       headShape(id, `url(#${id}_h${c})`, CD[c]) +
       '<ellipse cx="-.08" cy="-.75" rx=".09" ry=".05" fill="#fff" fill-opacity=".65" transform="rotate(-30 -.08 -.75)"/></g>';
   }
-  return `<svg viewBox="-.55 -1.15 4.45 1.3" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
+  return `<svg viewBox="-.6 -1.15 4.6 1.3" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
 }
 function renderShop() {
   const info = S.info || { skins: [], vip: false, skin: 'classic' };
