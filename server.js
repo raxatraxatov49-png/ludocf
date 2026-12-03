@@ -856,7 +856,7 @@ const activeGame = u => Boolean(u && u.game && games.has(u.game) && games.get(u.
 
 function playersBaseList() {
   const now = Date.now();
-  if (playersBase && now - playersBaseAt < 2000) return playersBase;
+  if (playersBase && now - playersBaseAt < 5000) return playersBase;   // ~1500 профильді жиі сұрыптамау үшін
   const list = [];
   for (const [id, p] of profiles) {
     if (p.blocked) continue;
@@ -1382,7 +1382,7 @@ const errRing = [];          // соңғы қателер (тек жадта)
 const upSec = () => Math.round((Date.now() - bootAt) / 1000);
 const rssMb = () => { try { return Math.round(process.memoryUsage().rss / 1048576); } catch (e) { return 0; } };
 function pushBoot(ev) { bootLog.push(ev); if (bootLog.length > 60) bootLog.shift(); dbPut('cfg:bootlog', bootLog); }
-function beat(extra) { dbPut('cfg:alive', Object.assign({ at: Date.now(), rss: rssMb(), up: upSec() }, extra || {})); }
+function beat(extra) { dbPut('cfg:alive', Object.assign({ at: Date.now(), rss: rssMb(), up: upSec(), on: users.size, g: games.size, rm: rooms.size }, extra || {})); }
 function recordBoot() {
   const last = bootLog[bootLog.length - 1];
   let why, from = 0;
@@ -1390,7 +1390,7 @@ function recordBoot() {
   else if (last && last.t === 'crash') { why = 'алдыңғы рет: қатемен құлады'; from = last.at; }
   else if (prevAlive) { why = 'алдыңғы рет: хабарсыз тоқтады (жад таусылды / сервер ұйықтады / қуат үзілді болуы мүмкін)'; from = prevAlive.at; }
   else why = 'алғашқы іске қосылу';
-  pushBoot({ t: 'start', at: bootAt, why, down: from ? bootAt - from : 0, lastAlive: prevAlive ? prevAlive.at : 0, rss: prevAlive ? prevAlive.rss : 0 });
+  pushBoot({ t: 'start', at: bootAt, why, down: from ? bootAt - from : 0, lastAlive: prevAlive ? prevAlive.at : 0, rss: prevAlive ? prevAlive.rss : 0, on: prevAlive ? prevAlive.on : undefined, g: prevAlive ? prevAlive.g : undefined, up: prevAlive ? prevAlive.up : undefined });
   beat();
   const hb = setInterval(beat, 15 * 60000);   // 15 минут сайын «тірімін» (үзіліс уақытын шамалап білу үшін)
   if (hb.unref) hb.unref();
@@ -2608,7 +2608,7 @@ function debugPage() {
   const dur = ms => { const m = Math.round(ms / 60000); return m < 1 ? '<1 мин' : m < 120 ? m + ' мин' : (m / 60).toFixed(1) + ' сағ'; };
   const rows = bootLog.slice().reverse().map(e => {
     const ic = e.t === 'start' ? '🟢 Қосылды' : e.t === 'stop' ? '🔴 Өшті' : '💥 Құлады';
-    const ex = e.t === 'start' ? (e.down ? `үзіліс: ${dur(e.down)}` + (e.rss ? ` · соңғы жад: ${e.rss} MB` : '') : '') : `жұмыс: ${dur((e.up || 0) * 1000)} · жад: ${e.rss || 0} MB`;
+    const ex = e.t === 'start' ? (e.down ? `үзіліс: ${dur(e.down)}` + (e.on !== undefined ? ` · соңғы жүктеме: онлайн ${e.on}, ойын ${e.g}, жұмыс ${dur((e.up || 0) * 1000)}` : '') + (e.rss ? ` · жад: ${e.rss} MB` : '') : '') : `жұмыс: ${dur((e.up || 0) * 1000)} · жад: ${e.rss || 0} MB`;
     return `<tr><td>${tm(e.at)}</td><td>${ic}</td><td>${esc(e.why)}${ex ? '<br><small>' + esc(ex) + '</small>' : ''}</td></tr>`;
   }).join('');
   const errs = errRing.slice().reverse().map(e => `<tr><td>${tm(e.at)}</td><td>${esc(e.m)}</td></tr>`).join('');
