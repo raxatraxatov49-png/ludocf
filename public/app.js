@@ -524,74 +524,50 @@ function snowmanFigure(body, fill, stroke) {
     '<path d="M0 -.665L.12 -.635L0 -.605Z" fill="#ff8a1f" stroke="#c4560a" stroke-width=".012" stroke-linejoin="round"/>' +
     '<circle cy="-.38" r=".026" fill="#2b3a4d"/><circle cy="-.27" r=".026" fill="#2b3a4d"/><circle cy="-.16" r=".026" fill="#2b3a4d"/>';
 }
-// Дүкен тастарының әрқайсысы — өз пішіні бар фигура (классик пин емес). Акцент ойыншының түсімен боялады
-const FIG_SH = '<ellipse cy="-.01" rx=".3" ry=".06" fill="#000" fill-opacity=".2"/>';
+// Дүкен тастары: Ludo пині пішіні сақталады (толық ойыншы түсімен боялған), үстінде/бойында тасқа тән ерекше бөлшектер бар
 const figLg = (id, a, b) => `<linearGradient id="fg_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 const figRg = (id, a, b) => `<radialGradient id="fg_${id}" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
 function figureOf(f, fill, stroke, bodyUrl) {
+  if (f === 'snowman') return snowmanFigure(bodyUrl, fill, stroke);
   const sw = (c, w) => `stroke="${c}" stroke-width="${w || .03}" stroke-linejoin="round"`;
-  const pot = `<path d="M-.2 -.22H.2L.15 -.02H-.15Z" fill="${fill}" ${sw(stroke)}/><rect x="-.23" y="-.27" width=".46" height=".07" rx=".03" fill="${fill}" ${sw(stroke)}/>`;
+  const clip = inner => `<g clip-path="url(#fg_pc)">${inner}</g>`;
+  const gloss = '<ellipse cx="-.16" cy="-.84" rx=".1" ry=".06" fill="#fff" fill-opacity=".6" transform="rotate(-30 -.16 -.84)"/>';
+  const outline = `<path d="${PIN}" fill="none" ${sw(stroke, .035)}/>`;
+  const star = (x, y, r, col) => `<path d="M${x} ${y - r}L${x + r * .28} ${y - r * .28}L${x + r} ${y}L${x + r * .28} ${y + r * .28}L${x} ${y + r}L${x - r * .28} ${y + r * .28}L${x - r} ${y}L${x - r * .28} ${y - r * .28}Z" fill="${col}"/>`;
+  const base = (pre, extra) => pre + `<clipPath id="fg_pc"><path d="${PIN}"/></clipPath>` +
+    `<path d="${PIN}" fill="#000" fill-opacity=".28" transform="translate(.07 .05)"/><path d="${PIN}" fill="${fill}" ${sw(stroke, .035)}/>` + extra;
   switch (f) {
-    case 'snowman': return snowmanFigure(bodyUrl, fill, stroke);
-    case 'bomb': return figRg('bomb', '#6a6a82', '#0a0a10') + FIG_SH +   // обсидиан: бомба
-      `<circle cy="-.38" r=".34" fill="url(#fg_bomb)" ${sw('#000')}/>` +
-      `<path d="M-.34 -.38A.34 .11 0 0 0 .34 -.38" fill="none" stroke="${fill}" stroke-width=".075"/>` +
-      `<rect x="-.1" y="-.8" width=".2" height=".1" rx=".03" fill="#3a3a48" ${sw('#000')}/>` +
-      '<path d="M0 -.8Q.08 -.95 .22 -.9" fill="none" stroke="#b88a4a" stroke-width=".04" stroke-linecap="round"/>' +
-      '<path d="M.22 -1.02L.245 -.95L.32 -.93L.25 -.9L.22 -.82L.195 -.89L.12 -.92L.195 -.95Z" fill="#ffd23f" stroke="#e8410c" stroke-width=".015"/>' +
-      '<ellipse cx="-.14" cy="-.55" rx=".08" ry=".05" fill="#fff" fill-opacity=".35" transform="rotate(-30 -.14 -.55)"/>';
-    case 'trophy': return figLg('gold', '#fff1a0', '#d9a021') + FIG_SH +   // алтын: кубок
-      `<rect x="-.23" y="-.1" width=".46" height=".1" rx=".025" fill="${fill}" ${sw(stroke)}/>` +
-      `<rect x="-.06" y="-.32" width=".12" height=".24" fill="url(#fg_gold)" ${sw('#6b4a06')}/>` +
-      `<path d="M-.3 -1.02H.3C.3 -.62 .16 -.4 0 -.4C-.16 -.4 -.3 -.62 -.3 -1.02Z" fill="url(#fg_gold)" ${sw('#6b4a06')}/>` +
-      '<path d="M-.3 -.94C-.5 -.94 -.5 -.64 -.22 -.6M.3 -.94C.5 -.94 .5 -.64 .22 -.6" fill="none" stroke="#d9a021" stroke-width=".05" stroke-linecap="round"/>' +
-      `<circle cy="-.74" r=".12" fill="${fill}" ${sw(stroke)}/>` +
-      '<ellipse cx="-.15" cy="-.9" rx=".04" ry=".08" fill="#fff" fill-opacity=".6" transform="rotate(12 -.15 -.9)"/>';
-    case 'shards': {   // кристалл: үш мұз-кристалл
-      const sh = (x, rot, h, w) => `<g transform="translate(${x} 0) rotate(${rot})"><path d="M${-w} -.04L${-w} ${-h + .2}L0 ${-h}L${w} ${-h + .2}L${w} -.04Z" fill="${fill}" ${sw(stroke)}/>` +
-        `<path d="M${-w} ${-h + .2}L0 ${-h}L0 -.04L${-w} -.04Z" fill="#fff" fill-opacity=".28"/><path d="M0 ${-h}L0 -.04M${-w} ${-h + .2}L${w} ${-h + .2}" stroke="#fff" stroke-opacity=".6" stroke-width=".02"/></g>`;
-      return FIG_SH + sh(-.24, -15, .6, .1) + sh(.24, 15, .52, .1) + sh(0, 0, 1.02, .15);
-    }
-    case 'flame': return figLg('flame', '#ffc94a', '#e8410c') + FIG_SH +   // от: жалын
-      `<path d="M0 -1.08C.1 -.9 .38 -.72 .36 -.36C.34 -.1 .16 -.02 0 -.02C-.16 -.02 -.34 -.1 -.36 -.36C-.38 -.62 -.16 -.64 -.12 -.84C-.1 -.94 -.04 -.98 0 -1.08Z" fill="url(#fg_flame)" ${sw('#7a1a00')}/>` +
-      `<path d="M0 -.72C.1 -.56 .22 -.46 .2 -.26C.18 -.12 .09 -.07 0 -.07C-.09 -.07 -.18 -.12 -.2 -.26C-.22 -.46 -.09 -.54 0 -.72Z" fill="${fill}" ${sw(stroke, .025)}/>` +
-      '<ellipse cy="-.2" rx=".08" ry=".1" fill="#fff6c2" fill-opacity=".85"/>';
-    case 'cube': return FIG_SH +   // мұз: мұз текшесі
-      '<path d="M-.36 -.72L0 -.54V-.06L-.36 -.24Z" fill="#b8e2f7" ' + sw('#3f86ab') + '/>' +
-      '<path d="M0 -.54L.36 -.72V-.24L0 -.06Z" fill="#8fcdee" ' + sw('#3f86ab') + '/>' +
-      `<path d="M0 -.9L.36 -.72L0 -.54L-.36 -.72Z" fill="${fill}" ${sw(stroke)}/>` +
-      '<path d="M-.18 -.5V-.34M-.25 -.46L-.11 -.38M-.25 -.38L-.11 -.46M.18 -.5V-.34M.11 -.46L.25 -.38M.11 -.38L.25 -.46" fill="none" stroke="#fff" stroke-width=".025" stroke-linecap="round"/>';
-    case 'rocket': return figLg('rocket', '#c9a2ff', '#6a2cd6') + FIG_SH +   // неон: зымыран
-      '<path d="M-.1 -.17L0 0L.1 -.17Z" fill="#ffd23f" stroke="#e8410c" stroke-width=".02"/>' +
-      `<path d="M-.22 -.42L-.42 -.12L-.22 -.2Z" fill="${fill}" ${sw(stroke)}/><path d="M.22 -.42L.42 -.12L.22 -.2Z" fill="${fill}" ${sw(stroke)}/>` +
-      `<path d="M0 -1.1C.2 -.92 .25 -.62 .23 -.36L.23 -.16H-.23L-.23 -.36C-.25 -.62 -.2 -.92 0 -1.1Z" fill="url(#fg_rocket)" ${sw('#12062b')}/>` +
-      `<path d="M0 -1.1C.1 -1 .17 -.9 .2 -.8H-.2C-.17 -.9 -.1 -1 0 -1.1Z" fill="${fill}" ${sw(stroke, .02)}/>` +
-      '<circle cy="-.6" r=".1" fill="#e8fbff" ' + sw('#12062b') + '/><circle cx="-.03" cy="-.63" r=".035" fill="#fff"/>';
-    case 'clover': return figRg('clover', '#6dffb8', '#0f9b52') + FIG_SH +   // зүмірет: төрт жапырақты беде
-      '<path d="M0 -.62C.06 -.42 -.05 -.3 0 -.2" fill="none" stroke="#1a7a45" stroke-width=".05" stroke-linecap="round"/>' +
-      [0, 90, 180, 270].map(r => `<g transform="translate(0 -.64) rotate(${r})"><path d="M0 0C-.26 -.16 -.28 -.34 -.14 -.36C-.06 -.37 0 -.31 0 -.27C0 -.31 .06 -.37 .14 -.36C.28 -.34 .26 -.16 0 0Z" fill="url(#fg_clover)" ${sw('#065c26', .025)}/></g>`).join('') +
-      `<circle cy="-.64" r=".085" fill="${fill}" ${sw(stroke, .025)}/>` + pot;
-    case 'heart': return FIG_SH +   // лағыл: жүрек
-      `<path d="M-.07 -.2H.07L.15 -.02H-.15Z" fill="#5b0a1f" ${sw('#2a000b')}/>` +
-      `<path d="M0 -.2C-.5 -.5 -.42 -.98 -.18 -1C-.06 -1.01 0 -.92 0 -.86C0 -.92 .06 -1.01 .18 -1C.42 -.98 .5 -.5 0 -.2Z" fill="${fill}" ${sw(stroke, .035)}/>` +
-      '<path d="M-.3 -.8L0 -.2L.3 -.8M-.18 -1L-.1 -.62L.1 -.62L.18 -1M-.1 -.62L0 -.86L.1 -.62" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".02"/>' +
-      '<ellipse cx="-.24" cy="-.82" rx=".07" ry=".1" fill="#fff" fill-opacity=".6" transform="rotate(25 -.24 -.82)"/>';
-    case 'blossom': return figRg('sak', '#fff3f8', '#ff9ec4') + FIG_SH +   // сакура: гүл
-      '<path d="M0 -.55C.06 -.4 -.05 -.3 0 -.2" fill="none" stroke="#5a9a4a" stroke-width=".05" stroke-linecap="round"/>' +
-      '<ellipse cx=".13" cy="-.36" rx=".1" ry=".045" fill="#7bbf5a" stroke="#4d8a3a" stroke-width=".02" transform="rotate(-30 .13 -.36)"/>' +
-      Array.from({ length: 5 }, (_, i) => { const t = -Math.PI / 2 + i * Math.PI * 2 / 5; return `<circle cx="${(Math.cos(t) * .2).toFixed(3)}" cy="${(-.72 + Math.sin(t) * .2).toFixed(3)}" r=".17" fill="url(#fg_sak)" ${sw('#c4527c', .025)}/>`; }).join('') +
-      `<circle cy="-.72" r=".1" fill="${fill}" ${sw(stroke, .025)}/>` + pot;
-    case 'planet': return figRg('gal', '#8f7bff', '#17104a') + FIG_SH +   // галактика: сақиналы планета
-      `<ellipse cy="-.04" rx=".2" ry=".05" fill="#2a2470" ${sw('#020212')}/><rect x="-.04" y="-.4" width=".08" height=".36" fill="#3a2f8f" ${sw('#020212', .02)}/>` +
-      `<g transform="rotate(-18 0 -.68)"><ellipse cy="-.68" rx=".47" ry=".12" fill="none" stroke="${fill}" stroke-width=".07"/></g>` +
-      `<circle cy="-.68" r=".3" fill="url(#fg_gal)" ${sw('#020212')}/>` +
-      `<g transform="rotate(-18 0 -.68)"><path d="M-.47 -.68A.47 .12 0 0 0 .47 -.68" fill="none" stroke="${fill}" stroke-width=".07"/></g>` +
-      '<path d="M.34 -1.04L.36 -.98L.42 -.96L.36 -.94L.34 -.88L.32 -.94L.26 -.96L.32 -.98Z" fill="#ffe27a"/><circle cx="-.36" cy="-.98" r=".022" fill="#ffe27a"/>';
-    case 'crown': return figLg('crown', '#ffffff', '#c9d6f0') + FIG_SH +   // алмас: тәж
-      `<path d="M-.34 -.06L-.38 -.66L-.17 -.44L0 -.78L.17 -.44L.38 -.66L.34 -.06Z" fill="url(#fg_crown)" ${sw('#4d6a8a')}/>` +
-      `<rect x="-.34" y="-.19" width=".68" height=".12" rx=".03" fill="${fill}" ${sw(stroke)}/>` +
-      [[-.38, -.68], [0, -.8], [.38, -.68]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r=".06" fill="${fill}" ${sw(stroke, .025)}/>`).join('') +
-      '<path d="M-.2 -.4L-.12 -.3M.2 -.4L.12 -.3" stroke="#4d6a8a" stroke-opacity=".35" stroke-width=".02"/>';
+    case 'bomb': return base('', clip('<rect x="-.5" y="-.34" width="1" height=".4" fill="#15151d"/><rect x="-.5" y="-.37" width="1" height=".035" fill="#000"/>') + outline + gloss +   // обсидиан: қара бомба-пин
+      '<rect x="-.1" y="-1.14" width=".2" height=".1" rx=".03" fill="#2a2a35" stroke="#000" stroke-width=".025"/>' +
+      '<path d="M0 -1.14Q.07 -1.26 .2 -1.22" fill="none" stroke="#b88a4a" stroke-width=".04" stroke-linecap="round"/>' + star(.22, -1.25, .09, '#ffd23f'));
+    case 'trophy': return base(figLg('gold', '#fff1a0', '#d9a021'), clip('<rect x="-.5" y="-.34" width="1" height=".1" fill="url(#fg_gold)"/><rect x="-.5" y="-.24" width="1" height=".3" fill="url(#fg_gold)"/>') + outline + gloss +   // алтын: тәж киген пин
+      '<path d="M-.15 -1.02L-.18 -1.26L-.08 -1.16L0 -1.3L.08 -1.16L.18 -1.26L.15 -1.02Z" fill="url(#fg_gold)" stroke="#6b4a06" stroke-width=".025" stroke-linejoin="round"/>');
+    case 'shards': return base('', clip('<path d="M0 -.66L-.4 -.66L-.2 -1.06Z" fill="#fff" fill-opacity=".3"/><path d="M0 -.66L.4 -.66L.2 -1.06Z" fill="#000" fill-opacity=".12"/><path d="M-.4 -.66L0 -.66L0 -.02Z" fill="#fff" fill-opacity=".16"/>' +   // кристалл: қырлы пин
+      '<path d="M-.4 -.66H.4M0 -1.06L-.2 -.66L0 -.02L.2 -.66L0 -1.06" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".02"/>') + outline +
+      [['-.3', '-.98', '-.2', '-1.24', '-.1', '-1.02'], ['-.1', '-1.02', '0', '-1.34', '.1', '-1.02'], ['.1', '-1.02', '.2', '-1.24', '.3', '-.98']].map(p => `<path d="M${p[0]} ${p[1]}L${p[2]} ${p[3]}L${p[4]} ${p[5]}Z" fill="${fill}" ${sw(stroke, .025)}/>`).join(''));
+    case 'flame': return base(figLg('flame', '#ffc94a', '#e8410c'), clip('<path d="M-.5 -.3Q-.38 -.48 -.26 -.3T0 -.3T.26 -.3T.5 -.3V.1H-.5Z" fill="url(#fg_flame)"/>') + outline + gloss +   // от: жалынды пин
+      '<path d="M0 -1.34C.1 -1.22 .18 -1.14 .13 -1.05C.1 -1 -.1 -1 -.13 -1.05C-.18 -1.14 -.1 -1.22 0 -1.34Z" fill="url(#fg_flame)" stroke="#7a1a00" stroke-width=".025"/><ellipse cy="-1.1" rx=".05" ry=".07" fill="#fff6c2"/>');
+    case 'cube': return base('', clip('<path d="M-.5 -.34L-.38 -.2L-.28 -.32L-.16 -.14L-.06 -.3L.06 -.12L.16 -.3L.28 -.16L.38 -.32L.5 -.2V.1H-.5Z" fill="#e4f6ff"/>' +   // мұз: қарлы бөрікті, сүңгі тамған пин
+      '<path d="M-.5 -.8C-.4 -1.1 .4 -1.1 .5 -.8C.4 -.9 .3 -.78 .2 -.86C.1 -.76 -.1 -.76 -.2 -.86C-.3 -.78 -.4 -.9 -.5 -.8Z" fill="#fff"/>') + outline + gloss +
+      '<path d="M0 -.78V-.52M-.11 -.72L.11 -.58M-.11 -.58L.11 -.72" fill="none" stroke="#fff" stroke-width=".035" stroke-linecap="round"/>');
+    case 'rocket': return base('<path d="' + PIN + '" fill="none" stroke="#b36bff" stroke-width=".08" stroke-opacity=".35"/>', clip('<rect x="-.5" y="-.78" width="1" height=".22" fill="#12062b"/><ellipse cy="-.28" rx=".28" ry=".05" fill="none" stroke="#4dffb8" stroke-width=".03"/><ellipse cy="-.14" rx=".16" ry=".03" fill="none" stroke="#4dffb8" stroke-width=".03"/>' +   // неон: робот-пин
+      '<rect x="-.34" y="-.74" width=".68" height=".05" fill="#4dffb8" fill-opacity=".85"/>') + outline +
+      '<path d="M0 -1.06V-1.22" stroke="#6a2cd6" stroke-width=".035" stroke-linecap="round"/><circle cy="-1.25" r=".055" fill="#4dffb8" stroke="#0b0220" stroke-width=".02"/>');
+    case 'clover': return base(figRg('clover', '#6dffb8', '#0f9b52'), clip('<polygon points="0,-.9 .2,-.78 .2,-.54 0,-.42 -.2,-.54 -.2,-.78" fill="#fff" fill-opacity=".2" stroke="#fff" stroke-opacity=".6" stroke-width=".022"/>' +   // зүмірет: жапырақты қырлы пин
+      '<rect x="-.5" y="-.3" width="1" height=".06" fill="#0f6b3a" fill-opacity=".55"/>') + outline + gloss +
+      '<path d="M0 -1.06V-1.16" stroke="#1a7a45" stroke-width=".04"/><ellipse cx="-.11" cy="-1.18" rx=".12" ry=".06" transform="rotate(-30 -.11 -1.18)" fill="url(#fg_clover)" stroke="#065c26" stroke-width=".025"/><ellipse cx=".11" cy="-1.18" rx=".12" ry=".06" transform="rotate(30 .11 -1.18)" fill="url(#fg_clover)" stroke="#065c26" stroke-width=".025"/>');
+    case 'heart': return base('', clip('<rect x="-.5" y="-.3" width="1" height=".07" fill="#5b0a1f" fill-opacity=".6"/>') + outline + gloss +   // лағыл: жүрегі бар пин
+      '<path d="M0 -.5C-.3 -.66 -.25 -.9 -.11 -.9C-.04 -.9 0 -.84 0 -.8C0 -.84 .04 -.9 .11 -.9C.25 -.9 .3 -.66 0 -.5Z" fill="#fff" fill-opacity=".85"/>' +
+      '<path d="M0 -1.06L-.05 -1.14L0 -1.2L.05 -1.14Z" fill="#ffd23f" stroke="#7a5a00" stroke-width=".02"/>');
+    case 'blossom': return base(figRg('sak', '#fff3f8', '#ff9ec4'), clip([[-.14, -.32, 20], [.13, -.22, -25], [.02, -.46, 70], [-.2, -.14, -40]].map(p => `<ellipse cx="${p[0]}" cy="${p[1]}" rx=".07" ry=".035" fill="#ffc9de" transform="rotate(${p[2]} ${p[0]} ${p[1]})"/>`).join('')) + outline + gloss +   // сакура: гүл қондырған пин
+      Array.from({ length: 5 }, (_, i) => { const t = -Math.PI / 2 + i * Math.PI * 2 / 5; return `<circle cx="${(.2 + Math.cos(t) * .09).toFixed(3)}" cy="${(-1.04 + Math.sin(t) * .09).toFixed(3)}" r=".075" fill="url(#fg_sak)" stroke="#c4527c" stroke-width=".02"/>`; }).join('') +
+      `<circle cx=".2" cy="-1.04" r=".05" fill="#ffd23f" stroke="#a87300" stroke-width=".015"/>`);
+    case 'planet': return base('<g transform="rotate(-14 0 -.5)"><ellipse cy="-.5" rx=".5" ry=".1" fill="none" stroke="#ffe27a" stroke-width=".045"/></g>', clip(star(-.2, -.8, .05, '#fff') + star(.16, -.62, .04, '#ffe27a') + star(.05, -.9, .03, '#fff') + star(-.1, -.5, .03, '#ffe27a') + '<circle cx=".24" cy="-.86" r=".02" fill="#fff"/><circle cx="-.28" cy="-.62" r=".02" fill="#fff"/>') + outline + gloss +   // галактика: жұлдызды, сақиналы пин
+      '<g transform="rotate(-14 0 -.5)"><path d="M-.5 -.5A.5 .1 0 0 0 .5 -.5" fill="none" stroke="#ffe27a" stroke-width=".045"/></g>' + star(0, -1.2, .13, '#ffe27a'));
+    case 'crown': return base(figLg('crown', '#ffffff', '#c9d6f0'), clip('<polygon points="0,-.9 .2,-.78 .2,-.54 0,-.42 -.2,-.54 -.2,-.78" fill="#fff" fill-opacity=".25" stroke="#fff" stroke-opacity=".7" stroke-width=".022"/>' +   // алмас: тәж киген пин
+      '<rect x="-.5" y="-.3" width="1" height=".08" fill="url(#fg_crown)"/>') + outline + gloss +
+      '<path d="M-.16 -1.02L-.19 -1.26L-.09 -1.16L0 -1.3L.09 -1.16L.19 -1.26L.16 -1.02Z" fill="url(#fg_crown)" stroke="#4d6a8a" stroke-width=".025" stroke-linejoin="round"/>' +
+      [[-.19, -1.27], [0, -1.31], [.19, -1.27]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r=".04" fill="${fill}" stroke="${stroke}" stroke-width=".015"/>`).join(''));
     default: return '';
   }
 }
@@ -1706,7 +1682,7 @@ function previewSVG(id) {
       headShape(id, `url(#${id}_h${c})`, CD[c]) +
       '<ellipse cx="-.08" cy="-.75" rx=".09" ry=".05" fill="#fff" fill-opacity=".65" transform="rotate(-30 -.08 -.75)"/></g>';
   }
-  return `<svg viewBox="-.6 -1.15 4.6 1.3" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
+  return `<svg viewBox="-.6 -1.4 4.6 1.55" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
 }
 function renderShop() {
   const info = S.info || { skins: [], vip: false, skin: 'classic' };
