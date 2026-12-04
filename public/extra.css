@@ -780,3 +780,6 @@ html,body{overflow-x:hidden;max-width:100%;overscroll-behavior:none}
 .privcard button{margin-top:4px;padding:13px 6px;border-radius:18px;background:linear-gradient(180deg,#a28cff,#6f55d8);color:#fff;font-weight:800;font-size:16px}
 .privcard button:disabled{opacity:.6}
 .cm .privb{font-size:11px;margin-left:6px}
+
+/* Скин сатып алу батырмалары: Private батырмасы сияқты күлгін түс */
+.sk button:not(.own):not(.cur):not(.vipopen){background:linear-gradient(180deg,#a28cff,#6f55d8)!important;color:#fff!important}
