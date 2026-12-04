@@ -127,7 +127,7 @@ const EXTRA3 = {
     shopTitle: 'Дүкен', shopNote: 'Төлем — Telegram Stars (⭐) арқылы. Таңдаған тасыңызды ойында басқалар да көреді.', shopSkins: 'Тас скиндері', equipped: 'Таңдалған', equip: 'Таңдау', stkInter: 'интерактив стикер',
     sk_classic: 'Классик', sk_classic_d: 'Әдеттегі тастар', sk_obsidian: 'Обсидиан', sk_obsidian_d: 'Қара тас · түтін және жарқыл', sk_gold: 'Алтын', sk_gold_d: 'Алтын тастар · шашылған тиындар',
     sk_crystal: 'Кристалл', sk_crystal_d: 'Кристалл тастар · реңді ұшқындар', sk_fire: 'Жалын', sk_fire_d: 'Отты тастар · лава мен ұшқын', sk_ice: 'Мұз', sk_ice_d: 'Мұзды тастар · қар мен аяз', sk_neon: 'Неон', sk_neon_d: 'Жарқыраған ғарыш тастары',
-    pay_unavail: 'Төлем қазір қолжетімсіз', paid: '✅ Төлем өтті, тас ашылды!', owned: 'Бұл тас сізде бар', vip_only: 'Чатты тек VIP ойыншылар көреді',
+    pay_unavail: 'Төлем қазір қолжетімсіз', paid: '✅ Төлем өтті, тас ашылды!', owned: 'Бұл тас сізде бар', vip_only: 'Чатты тек VIP ойыншылар көреді', privTitle: 'LudoKing Private', privNew: 'Жаңа', privD1: 'Ойын чатындағы жазғандарыңызды тек сол ойынның ойыншылары көреді', privD2: 'Ойынды қарап отырғандар мен VIP-тер көре алмайды', privMonth: 'ай', privActive: 'Private белсенді', privDays: 'күн қалды', privRenew: 'Ұзарту', paidPriv: '✅ Төлем өтті, Private ашылды!',
     overTitle: 'Ойын аяқталды', placeN: '{n}-орын', finWin: 'Сіз ұттыңыз! 🏆', finPlace: 'Сіз {n}-орын алдыңыз', finPts: '+{n} ұпай',
     finHint: 'Ойыннан шыға аласыз немесе қалғандарды қарап отыра аласыз', finWatch: 'Қарап отыру', finMenu: 'Бас мәзір',
     chatLocked: 'Ойынды көріп отырғанда чатты тек VIP ойыншылар көреді және жаза алады. {need} дос шақырып, VIP ал!', viewer: 'көрермен' },
@@ -142,7 +142,7 @@ const EXTRA3 = {
     shopTitle: 'Do‘kon', shopNote: 'To‘lov — Telegram Stars (⭐) orqali. Tanlagan toshingizni o‘yinda boshqalar ham ko‘radi.', shopSkins: 'Tosh skinlari', equipped: 'Tanlangan', equip: 'Tanlash', stkInter: 'interaktiv stiker',
     sk_classic: 'Klassik', sk_classic_d: 'Oddiy toshlar', sk_obsidian: 'Obsidian', sk_obsidian_d: 'Qora tosh · tutun va yarqiroq', sk_gold: 'Oltin', sk_gold_d: 'Oltin toshlar · sochilgan tangalar',
     sk_crystal: 'Kristal', sk_crystal_d: 'Kristal toshlar · rangli uchqunlar', sk_fire: 'Olov', sk_fire_d: 'Olovli toshlar · lava va uchqun', sk_ice: 'Muz', sk_ice_d: 'Muzli toshlar · qor va ayoz', sk_neon: 'Neon', sk_neon_d: 'Yarqiroq kosmik toshlar',
-    pay_unavail: 'To‘lov hozir mavjud emas', paid: '✅ To‘lov o‘tdi, tosh ochildi!', owned: 'Bu tosh sizda bor', vip_only: 'Chatni faqat VIP o‘yinchilar ko‘radi',
+    pay_unavail: 'To‘lov hozir mavjud emas', paid: '✅ To‘lov o‘tdi, tosh ochildi!', owned: 'Bu tosh sizda bor', vip_only: 'Chatni faqat VIP o‘yinchilar ko‘radi', privTitle: 'LudoKing Private', privNew: 'Yangi', privD1: 'O‘yin chatidagi xabarlaringizni faqat shu o‘yindagi o‘yinchilar ko‘radi', privD2: 'Tomoshabinlar va VIP‘lar ko‘ra olmaydi', privMonth: 'oy', privActive: 'Private faol', privDays: 'kun qoldi', privRenew: 'Uzaytirish', paidPriv: '✅ To‘lov o‘tdi, Private ochildi!',
     overTitle: 'O‘yin tugadi', placeN: '{n}-o‘rin', finWin: 'Siz yutdingiz! 🏆', finPlace: 'Siz {n}-o‘rinni oldingiz', finPts: '+{n} ochko',
     finHint: 'O‘yindan chiqishingiz yoki qolganlarni tomosha qilishingiz mumkin', finWatch: 'Tomosha qilish', finMenu: 'Bosh menyu',
     chatLocked: 'O‘yinni tomosha qilganda chatni faqat VIP o‘yinchilar ko‘radi va yoza oladi. {need} do‘st taklif qilib, VIP ol!', viewer: 'tomoshabin' },
@@ -157,7 +157,7 @@ const EXTRA3 = {
     shopTitle: 'Магазин', shopNote: 'Оплата — Telegram Stars (⭐). Выбранные фишки видят остальные игроки.', shopSkins: 'Скины фишек', equipped: 'Выбрано', equip: 'Выбрать', stkInter: 'интерактивных стикера',
     sk_classic: 'Классика', sk_classic_d: 'Обычные фишки', sk_obsidian: 'Обсидиан', sk_obsidian_d: 'Чёрные фишки · дым и молнии', sk_gold: 'Золото', sk_gold_d: 'Золотые фишки · рассыпанные монеты',
     sk_crystal: 'Кристалл', sk_crystal_d: 'Кристальные фишки · цветные искры', sk_fire: 'Огонь', sk_fire_d: 'Огненные фишки · лава и искры', sk_ice: 'Лёд', sk_ice_d: 'Ледяные фишки · снег и мороз', sk_neon: 'Неон', sk_neon_d: 'Светящиеся космические фишки',
-    pay_unavail: 'Оплата сейчас недоступна', paid: '✅ Оплата прошла, скин открыт!', owned: 'Этот скин у вас уже есть', vip_only: 'Чат видят только VIP-игроки',
+    pay_unavail: 'Оплата сейчас недоступна', paid: '✅ Оплата прошла, скин открыт!', owned: 'Этот скин у вас уже есть', vip_only: 'Чат видят только VIP-игроки', privTitle: 'LudoKing Private', privNew: 'Новинка', privD1: 'Ваши сообщения в чате игры видят только игроки этой партии', privD2: 'Зрители и даже VIP их не увидят', privMonth: 'мес.', privActive: 'Private активен', privDays: 'дн. осталось', privRenew: 'Продлить', paidPriv: '✅ Оплата прошла, Private открыт!',
     overTitle: 'Игра окончена', placeN: '{n}-е место', finWin: 'Вы победили! 🏆', finPlace: 'Вы заняли {n}-е место', finPts: '+{n} очков',
     finHint: 'Можно выйти из игры или остаться и посмотреть, как играют остальные', finWatch: 'Смотреть', finMenu: 'В меню',
     chatLocked: 'При просмотре игры чат видят и пишут в нём только VIP-игроки. Пригласи {need} друзей и получи VIP!', viewer: 'зритель' }
@@ -839,6 +839,7 @@ function renderChat() {
     const row = document.createElement('div'); row.className = 'cm' + (mineMsg ? ' me' : '');
     const n = document.createElement('b'); n.textContent = mineMsg ? t('you') : m.name; n.style.color = m.color !== null && m.color !== undefined ? CL[m.color] : '#c9cff0';
     if (m.vip) n.className = 'vipn';
+    if (m.priv) { const lk = document.createElement('span'); lk.className = 'privb'; lk.textContent = '🔒'; n.appendChild(lk); }
     if (m.spec) { const sp = document.createElement('span'); sp.className = 'spec'; sp.textContent = '👁 ' + t('viewer'); n.appendChild(sp); }
     const p = document.createElement('p'); p.textContent = m.text;
     row.appendChild(n); row.appendChild(p); box.appendChild(row);
@@ -1637,11 +1638,37 @@ function previewSVG(id) {
   }
   return `<svg viewBox="-.6 -1.15 4.6 1.3" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
 }
+/* LudoKing Private карточкасы: дүкеннің ең үстінде, скиндерден бұрын */
+function renderPrivCard(info, box) {
+  const old = $('privCard'); if (old) old.remove();
+  const pc = document.createElement('div'); pc.id = 'privCard'; pc.className = 'privcard';
+  pc.innerHTML = '<div class="privh"><span class="privico">🔒</span><b></b><i class="privnew"></i></div><p class="privd1"></p><p class="privd2"></p><div class="privst"></div><button type="button"></button>';
+  pc.querySelector('b').textContent = t('privTitle');
+  pc.querySelector('.privnew').textContent = t('privNew');
+  pc.querySelector('.privd1').textContent = t('privD1');
+  pc.querySelector('.privd2').textContent = t('privD2');
+  const price = info.privPrice || 50;
+  const st = pc.querySelector('.privst');
+  const btn = pc.querySelector('button');
+  if (info.priv) {
+    const d = Math.max(1, Math.ceil((info.privLeft || 0) / 86400000));
+    st.textContent = '✓ ' + t('privActive') + ' · ' + d + ' ' + t('privDays');
+    btn.textContent = '⭐ ' + price + ' · ' + t('privRenew');
+  } else {
+    st.classList.add('hidden');
+    btn.textContent = '⭐ ' + price + ' / ' + t('privMonth');
+  }
+  btn.onclick = () => { btn.disabled = true; send({ t: 'shop_buy', id: 'private' }); setTimeout(() => { btn.disabled = false; }, 2500); };
+  const head = document.querySelector('[data-i18n="shopSkins"]');
+  const host = (head && head.parentNode && head.parentNode.contains(box)) ? head : box;
+  host.parentNode.insertBefore(pc, host);
+}
 function renderShop() {
   const info = S.info || { skins: [], vip: false, skin: 'classic' };
   $('shopVip').classList.toggle('hidden', !info.vip);
   const box = $('shopGrid');
   box.innerHTML = '';
+  renderPrivCard(info, box);
   const cat = S.catalog.length ? S.catalog : SKIN_IDS.map(id => ({ id, price: skinPrice(id), stickers: [] }));
   cat.forEach(sk => {
     const d = SKINS[sk.id];
@@ -1673,7 +1700,7 @@ function renderShop() {
 }
 function openInvoice(m) {
   if (tg && tg.openInvoice) {
-    tg.openInvoice(m.url, st => { if (st === 'paid') { toast(t('paid')); haptic('success'); send({ t: 'me_get' }); } });
+    tg.openInvoice(m.url, st => { if (st === 'paid') { toast(m.priv ? t('paidPriv') : t('paid')); haptic('success'); send({ t: 'me_get' }); } });
   } else window.open(m.url, '_blank');
 }
 
@@ -1773,7 +1800,8 @@ function mockInit() {
   const cat = [['classic', []], ['snowman', ['❄️', '🛷', '🎁', '🎆']], ['obsidian', ['💣', '✴️', '👻', '⛈️']], ['gold', ['💰', '🔨', '🧲', '🍾']], ['crystal', ['💎', '💘', '🌈', '💠']], ['fire', ['🔥', '☄️', '🌋', '🧨']], ['ice', ['❄️', '⛄', '🧊', '🌨️']], ['neon', ['👾', '🚀', '🛸', '🪐']], ['emerald', ['🍀', '🐸', '🌿', '🦎']], ['ruby', ['🌹', '🍷', '💋', '❤️']], ['sakura', ['🌸', '🎀', '🦋', '🍡']], ['galaxy', ['🌌', '⭐', '🌠', '👽']], ['diamond', ['👑', '✨', '🥂', '💍']]]
     .map(a => ({ id: a[0], price: skinPrice(a[0]), stickers: a[1] }));
   onMsg({ t: 'hello', me: { id: '7', name: 'Sen (7)', avatar: null }, bot: 'ludomilliybot', app: '', dnd: false, catalog: cat,
-    info: { t: 'me', vip, refs: vip ? 5 : 3, need: 5, pts: 85, wins: 6, games: 21, skin: vip ? 'gold' : 'classic', skins: vip ? [] : ['obsidian'] } });
+    info: { t: 'me', vip, refs: vip ? 5 : 3, need: 5, pts: 85, wins: 6, games: 21, skin: vip ? 'gold' : 'classic', skins: vip ? [] : ['obsidian'],
+      priv: qs.get('priv') === '1', privLeft: 20 * 86400000, privPrice: 50 } });
   if (mode === 'vip') show('vip');
   else if (mode === 'shop') show('shop');
   else if (mode === 'game' || mode === 'fin' || mode === 'over') {
