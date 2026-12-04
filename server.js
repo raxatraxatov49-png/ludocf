@@ -55,6 +55,12 @@ const VIP_DAYS = 7;                                  // VIP неше күнге 
 const VIP_MS = VIP_DAYS * 24 * 60 * 60 * 1000;
 const isVip = p => Boolean(p && p.vipUntil && p.vipUntil > Date.now());
 
+/* LudoKing Private: ақылы қызмет (Telegram Stars). Private иесінің ойын чатындағы хабарларын тек сол ойынның ойыншылары көреді. */
+const PRIV_PRICE = 50;                               // бағасы: Stars
+const PRIV_DAYS = 30;                                // неше күнге беріледі
+const PRIV_MS = PRIV_DAYS * 24 * 60 * 60 * 1000;
+const isPriv = p => Boolean(p && p.privUntil && p.privUntil > Date.now());
+
 const isOnline = u => Boolean(u && u.ws && u.ws.readyState === 1);
 const pub = u => { const p = profiles.get(u.id); return { id: u.id, name: u.name, avatar: u.avatar || null, vip: isVip(p) }; };
 const inGame = u => Boolean(u && u.game && games.has(u.game));
@@ -169,6 +175,7 @@ const skinOf = p => (p && ownsSkin(p, p.skin || 'classic') ? (p.skin || 'classic
 function meInfo(p) {
   return { t: 'me', admin: isAdmin(p.id), vip: isVip(p), left: isVip(p) ? p.vipUntil - Date.now() : 0, refs: (p.refs || []).length, need: VIP_REFS, days: VIP_DAYS, pts: p.pts || 0,
     wins: p.wins || 0, games: p.games || 0, skin: skinOf(p), skins: p.skins || [],
+    priv: isPriv(p), privLeft: isPriv(p) ? p.privUntil - Date.now() : 0, privPrice: PRIV_PRICE,
     color: Number.isInteger(p.prefColor) ? p.prefColor : -1, theme: THEME_IDS.includes(p.theme) ? p.theme : 'classic' };
 }
 function sendMe(id) { const u = users.get(id), p = profiles.get(id); if (u && p) send(u, meInfo(p)); }
@@ -289,7 +296,35 @@ function grantSkin(uid, id, charge) {
   return true;
 }
 
+function grantPriv(uid, charge) {
+  const p = profiles.get(uid);
+  if (!p) return false;
+  if (charge) {
+    p.charges = p.charges || [];
+    if (p.charges.includes(charge)) return true;      // қайталанған төлем хабарламасы
+    p.charges.push(charge); if (p.charges.length > 30) p.charges.shift();
+  }
+  p.privUntil = Math.max(Date.now(), p.privUntil || 0) + PRIV_MS;   // белсенді болса, мерзім ұзарады
+  saveProfile(p);
+  sendMe(uid);
+  return true;
+}
+
+async function privBuy(u) {
+  const p = profiles.get(u.id);
+  if (!p) return;
+  if (DEV) { grantPriv(u.id, null); return; }         // сынақ режимінде төлемсіз
+  if (!BOT_TOKEN) return send(u, { t: 'error', code: 'pay_unavail' });
+  const r = await tgApi('createInvoiceLink', {
+    title: 'LudoKing Private', description: 'LudoKing Private: ' + PRIV_DAYS + ' days',
+    payload: 'priv:' + u.id, provider_token: '', currency: 'XTR', prices: [{ label: 'Private', amount: PRIV_PRICE }]
+  });
+  if (r && r.ok) send(u, { t: 'invoice', url: r.result, priv: true });
+  else send(u, { t: 'error', code: 'pay_unavail' });
+}
+
 async function shopBuy(u, id) {
+  if (String(id) === 'private') return privBuy(u);
   const sk = SK.byId[String(id)];
   const p = profiles.get(u.id);
   if (!sk || !sk.price || !p) return;
@@ -844,10 +879,11 @@ function chatMsg(u, text) {
     if (!r) return;
     targets = r.members.map(id => users.get(id));
   }
-  const msg = { t: 'chat', id: u.id, name: u.name, color, text, at: now, vip, spec };
+  const priv = isPriv(prof);   // Private иесінің хабары: көрермендерге (VIP-ке де) жіберілмейді
+  const msg = { t: 'chat', id: u.id, name: u.name, color, text, at: now, vip, spec, priv };
   if (g) {
     g.chat.push(msg); if (g.chat.length > 50) g.chat.shift();
-    for (const id of g.watchers) { const w = users.get(id); const wp = profiles.get(id); if (w && wp && isVip(wp)) targets.push(w); }   // VIP көрермендер де көреді
+    if (!priv) for (const id of g.watchers) { const w = users.get(id); const wp = profiles.get(id); if (w && wp && isVip(wp)) targets.push(w); }   // VIP көрермендер де көреді
   }
   targets.forEach(x => send(x, msg));
 }
@@ -988,7 +1024,7 @@ function watchStart(u, playerId) {
   u.watch = g.id;
   send(u, snapshot(g, true));
   const wp = profiles.get(u.id);
-  if (isVip(wp)) send(u, { t: 'chat_hist', list: g.chat || [] });
+  if (isVip(wp)) send(u, { t: 'chat_hist', list: (g.chat || []).filter(m => !m.priv) });   // Private хабарлары көрермендерге көрінбейді
   broadcastGame(g);                        // көрермен санын жаңартамыз
 }
 
@@ -1230,6 +1266,8 @@ const parsePay = (payload, fromId) => {
   return m && SK.byId[m[1]] && SK.byId[m[1]].price && m[2] === String(fromId) ? m[1] : null;
 };
 
+const parsePriv = (payload, fromId) => { const m = /^priv:(\d+)$/.exec(String(payload || '')); return Boolean(m && m[1] === String(fromId)); };
+
 const GROUP_BTN = { kk: '👥 Группада ойнау', ru: '👥 Играть в группе', uz: '👥 Guruhda o‘ynash' };
 const MAIN_GROUP_URL = process.env.MAIN_GROUP_URL || 'https://t.me/+aXw35eR4SORmODYx';
 const MAIN_GROUP_BTN = { kk: '💬 Басты топ', ru: '💬 Главная группа', uz: '💬 Asosiy guruh' };
@@ -1252,6 +1290,11 @@ async function handleUpdate(update) {
   }
   const pq = update && update.pre_checkout_query;
   if (pq) {   // Stars төлемін растау: тек біздің тапсырыс, дұрыс сома, ойыншыда әлі жоқ скин
+    if (parsePriv(pq.invoice_payload, pq.from && pq.from.id)) {   // LudoKing Private төлемі
+      const okp = pq.currency === 'XTR' && pq.total_amount === PRIV_PRICE;
+      await tgApi('answerPreCheckoutQuery', okp ? { pre_checkout_query_id: pq.id, ok: true } : { pre_checkout_query_id: pq.id, ok: false, error_message: 'Order is not available' });
+      return;
+    }
     const id = parsePay(pq.invoice_payload, pq.from && pq.from.id);
     const p = profiles.get(String(pq.from && pq.from.id));
     const ok = Boolean(id && pq.currency === 'XTR' && pq.total_amount === SK.byId[id].price && !(p && ownsSkin(p, id)));
@@ -1268,6 +1311,10 @@ async function handleUpdate(update) {
   const msg = update && update.message;
   const sp = msg && msg.successful_payment;
   if (sp) {
+    if (parsePriv(sp.invoice_payload, msg.from && msg.from.id)) {   // LudoKing Private төлемі өтті
+      if (sp.currency === 'XTR') grantPriv(String(msg.from.id), sp.telegram_payment_charge_id);
+      return;
+    }
     const id = parsePay(sp.invoice_payload, msg.from && msg.from.id);
     if (id && sp.currency === 'XTR') grantSkin(String(msg.from.id), id, sp.telegram_payment_charge_id);
     return;
