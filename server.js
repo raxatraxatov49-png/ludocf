@@ -1232,6 +1232,12 @@ const TXT = {
     help: '🎲 <b>Лудо</b>\n/start — открыть игру\n/rules — правила\n/help — помощь\n/language — язык',
     rules: '📖 <b>Правила</b>\n• Фишка выходит из дома при выпадении 6\n• 6 / съедение / финиш — дополнительный бросок\n• Три шестёрки подряд — ход переходит\n• На звёздах и стартовых клетках фишку съесть нельзя\n• В финиш нужно точное число\n• Побеждает тот, кто первым приведёт 4 фишки\n• 25 секунд на ход, 3 пропуска — выбываешь из игры' }
 };
+// Бөлмеге шақыру сілтемесімен /start басқан адамға арнайы хабар
+const ROOM_TXT = {
+  kk: { invited: (n, c) => `🎲 <b>${n}</b> сізді ойынға шақырды!\n\n🚪 Бөлме коды: <b>${c}</b>\n\n👇 Бөлмеге қосылу үшін төмендегі батырманы басыңыз.`, join: '🚪 Бөлмеге қосылу', gone: '😕 Бұл бөлме жабылған немесе табылмады.\n\n👇 Жаңа ойын бастау үшін төмендегі батырманы басыңыз.', full: '😕 Бұл бөлме толып қалған.\n\n👇 Жаңа ойын бастау үшін төмендегі батырманы басыңыз.' },
+  uz: { invited: (n, c) => `🎲 <b>${n}</b> sizni o‘yinga taklif qildi!\n\n🚪 Xona kodi: <b>${c}</b>\n\n👇 Xonaga qo‘shilish uchun quyidagi tugmani bosing.`, join: '🚪 Xonaga qo‘shilish', gone: '😕 Bu xona yopilgan yoki topilmadi.\n\n👇 Yangi o‘yin boshlash uchun quyidagi tugmani bosing.', full: '😕 Bu xona to‘lgan.\n\n👇 Yangi o‘yin boshlash uchun quyidagi tugmani bosing.' },
+  ru: { invited: (n, c) => `🎲 <b>${n}</b> приглашает вас в игру!\n\n🚪 Код комнаты: <b>${c}</b>\n\n👇 Нажмите кнопку ниже, чтобы присоединиться к комнате.`, join: '🚪 Войти в комнату', gone: '😕 Эта комната закрыта или не найдена.\n\n👇 Нажмите кнопку ниже, чтобы начать новую игру.', full: '😕 Эта комната заполнена.\n\n👇 Нажмите кнопку ниже, чтобы начать новую игру.' }
+};
 const pickLang = c => { c = String(c || '').slice(0, 2).toLowerCase(); return TXT[c] ? c : 'kk'; };
 
 // Боттың жеке чаттағы тілі (/language арқылы таңдалады). Мини аппқа әсер етпейді: ол өз тілін өзі таңдайды.
@@ -1256,11 +1262,35 @@ async function langCb(cb) {
   tgApi('setMyCommands', { commands: botCmds(code), scope: { type: 'chat', chat_id: chat } }).catch(() => {});   // команда мәзірі де таңдалған тілде болсын
 }
 
+/* Уақытша хабарламалар (тіркеу, режим таңдау, «ойын басталды»): сервер қайта қосылса да өшіріліп тұруы үшін есепте тұрады.
+   Хабарлама өшірілгенде (tgApi deleteMessage) есептен өзі шығады. */
+const tmpMsgs = new Map();   // 'chat:mid' -> { chat, mid, at }
+let tmpTimer = null;
+function tmpSave() {
+  if (tmpTimer) return;
+  tmpTimer = setTimeout(() => { tmpTimer = null; dbPut('cfg:tmp', [...tmpMsgs.values()]); }, 2000);
+}
+function tmpAdd(chat, mid) { if (!chat || !mid) return; tmpMsgs.set(chat + ':' + mid, { chat, mid, at: Date.now() }); tmpSave(); }
+function tmpDel(chat, mid) { if (tmpMsgs.delete(chat + ':' + mid)) tmpSave(); }
+// Сервер қайта қосылғанда жадтағы тіркеулер жоғалады: сол кездегі өшпей қалған хабарламаларды тазалаймыз
+async function sweepOrphans(list) {
+  for (const m of list.slice(0, 80)) {
+    if (!m || !m.chat || !m.mid) continue;
+    await tgApi('deleteMessage', { chat_id: m.chat, message_id: m.mid }).catch(() => {});
+    await sleep(60);
+  }
+  tmpSave();   // есепті жаңартады (тек жаңа хабарламалар қалады)
+}
+
 async function tgApi(method, data) {
-  const r = await fetch('https://api.telegram.org/bot' + BOT_TOKEN + '/' + method, {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data)
-  });
-  return r.json();
+  if (method === 'deleteMessage' && data) tmpDel(data.chat_id, data.message_id);
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);   // Telegram жауап бермесе, ойын қатып қалмасын
+  try {
+    const r = await fetch('https://api.telegram.org/bot' + BOT_TOKEN + '/' + method, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data), signal: ac.signal
+    });
+    return await r.json();
+  } finally { clearTimeout(tm); }
 }
 
 const parsePay = (payload, fromId) => {
@@ -1304,11 +1334,15 @@ async function handleUpdate(update) {
     return;
   }
   if (update && update.callback_query) {
-    const d = String(update.callback_query.data || '');
-    if (d.startsWith('pm:')) return modeCb(update.callback_query);
-    if (d.startsWith('p:') || d.startsWith('pt:')) return lobbyCb(update.callback_query);
-    if (d.startsWith('gl:')) return groupLangCb(update.callback_query);
-    return d.startsWith('l:') ? langCb(update.callback_query) : adminCb(update.callback_query);
+    const cq = update.callback_query, d = String(cq.data || '');
+    const safe = async fn => {
+      try { return await fn(cq); }
+      catch (e) { console.error('callback:', d, e && e.message); tgApi('answerCallbackQuery', { callback_query_id: cq.id }).catch(() => {}); }
+    };
+    if (d.startsWith('pm:')) return safe(modeCb);
+    if (d.startsWith('p:') || d.startsWith('pt:')) return safe(lobbyCb);
+    if (d.startsWith('gl:')) return safe(groupLangCb);
+    return safe(d.startsWith('l:') ? langCb : adminCb);
   }
   const msg = update && update.message;
   const sp = msg && msg.successful_payment;
@@ -1366,9 +1400,24 @@ async function handleUpdate(update) {
   const room = /^room_[A-Za-z0-9]{4,8}$/.test(param) ? param.slice(5) : '';
   const ref = /^ref_\d{1,15}$/.test(param) ? param.slice(4) : '';
   if (ref && msg.from) creditRef(msg.from.id, ref, [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || msg.from.username, null);
-  const url = MINI_APP_URL + '/?lang=' + tgLang + (room ? '&room=' + room : '') + (ref ? '&ref=' + ref : '');
+  // Шақыру сілтемесімен келгенге бөлек хабар: кім шақырды, бөлме коды және «Бөлмеге қосылу» батырмасы
+  let r = null;
+  if (room) { r = rooms.get(room.toUpperCase()); if (r && r.members.length >= MAX_PLAYERS && !r.members.includes(String(msg.from && msg.from.id))) r = { full: true }; }
+  if (room && r && !r.full) {
+    const host = profiles.get(String(r.host));
+    const RT = ROOM_TXT[lang] || ROOM_TXT.kk;
+    const roomUrl = MINI_APP_URL + '/?lang=' + tgLang + '&room=' + room.toUpperCase();
+    await tgApi('sendMessage', {
+      chat_id: msg.chat.id, parse_mode: 'HTML',
+      text: RT.invited(esc((host && host.name) || '—'), esc(room.toUpperCase())),
+      reply_markup: { inline_keyboard: [[{ text: RT.join, web_app: { url: roomUrl } }]] }
+    });
+    return;
+  }
+  const url = MINI_APP_URL + '/?lang=' + tgLang + (ref ? '&ref=' + ref : '');
+  const RT = ROOM_TXT[lang] || ROOM_TXT.kk;
   await tgApi('sendMessage', {
-    chat_id: msg.chat.id, text: TXT[lang].start, parse_mode: 'HTML',
+    chat_id: msg.chat.id, text: room ? (r && r.full ? RT.full : RT.gone) : TXT[lang].start, parse_mode: 'HTML',
     reply_markup: { inline_keyboard: [[{ text: TXT[lang].play, web_app: { url } }]]
       .concat(BOT_USERNAME ? [[{ text: GROUP_BTN[lang] || GROUP_BTN.kk, url: `https://t.me/${BOT_USERNAME}?startgroup=true` }]] : [])
       .concat([[{ text: MAIN_GROUP_BTN[lang] || MAIN_GROUP_BTN.kk, url: MAIN_GROUP_URL }]]) }
@@ -1511,6 +1560,8 @@ async function loadCfg() {
     const s = m.get('cfg:stats');
     if (s && Number.isFinite(s.games)) stats.games = s.games;
     if (s && Number.isFinite(s.groupGames)) stats.groupGames = s.groupGames;
+    const tmo = m.get('cfg:tmp');
+    if (Array.isArray(tmo) && tmo.length) sweepOrphans(tmo).catch(() => {});
     const hl = m.get('cfg:hlist');
     if (hl && typeof hl === 'object') hourlyList = { on: hl.on !== false, at: Number(hl.at) || 0 };
     startHourlyList();
@@ -2363,7 +2414,7 @@ const lobbyKb = l => (l.mode === 'team'
 
 async function postLobby(l) {
   const r = await tgApi('sendMessage', { chat_id: l.chat, text: lobbyText(l), parse_mode: 'HTML', reply_markup: lobbyKb(l) });
-  if (r && r.ok && r.result) l.mid = r.result.message_id;
+  if (r && r.ok && r.result) { l.mid = r.result.message_id; tmpAdd(l.chat, l.mid); }
   else console.error('lobby send:', r && r.description);
   return r;
 }
@@ -2403,7 +2454,7 @@ async function openModePick(chat, from) {
     chat_id: chat, parse_mode: 'HTML', text: t.modePick,
     reply_markup: { inline_keyboard: [[{ text: t.mStd, callback_data: 'pm:s' }], [{ text: t.mRnd, callback_data: 'pm:r' }], [{ text: t.mTeam, callback_data: 'pm:t' }]] }
   });
-  if (r && r.ok && r.result) pk.mid = r.result.message_id;
+  if (r && r.ok && r.result) { pk.mid = r.result.message_id; tmpAdd(chat, pk.mid); }
   pk.timer = setTimeout(() => {
     if (modePicks.get(key) !== pk) return;
     modePicks.delete(key);
@@ -2443,7 +2494,7 @@ async function modeCb(cb) {
   const chat = cb.message && cb.message.chat && cb.message.chat.id, t = T(chat);
   const answer = (text, alert) => tgApi('answerCallbackQuery', { callback_query_id: cb.id, text, show_alert: Boolean(alert) }).catch(() => {});
   const pk = chat && [...modePicks.values()].find(x => x.chat === chat && x.mid === cb.message.message_id);
-  if (!pk) return answer(t.gone, true);
+  if (!pk) { if (chat && cb.message) tgApi('deleteMessage', { chat_id: chat, message_id: cb.message.message_id }).catch(() => {}); return answer(t.gone, true); }
   const id = String(cb.from.id);
   if (id !== pk.host) return answer(t.notPicker, true);
   const bu = touchBotUser(cb.from);
@@ -2478,22 +2529,34 @@ function inOtherLobby(id, cur) {
 async function launchLobby(l) {
   const chat = l.chat, t = T(chat);
   if (lobbies.get(l.lid) !== l) return;
-  lobbies.delete(l.lid);                                   // қайталап басылмауы үшін бірден өшіреміз
-  clearTimeout(l.timer);
-  tgApi('deleteMessage', { chat_id: chat, message_id: l.mid }).catch(() => {});   // алдыңғы хабарлама өшеді
-
-  const list = [];
+  const list = [], busy = [];
   for (const p of l.players) {
     let u = users.get(p.id);
     if (!u) { u = { id: p.id, game: null, ws: null, name: p.name, avatar: null, username: '' }; users.set(p.id, u); }
     else if (!u.name) u.name = p.name;
-    if (activeGame(u)) continue;                          // басқа ойындағы адам қосылмайды
+    if (activeGame(u)) { busy.push(p.id); continue; }       // басқа ойындағы адам қосылмайды
     list.push(u);
   }
+  if (list.length < 2) {                                    // жеткілікті ойыншы жоқ: тіркеу жабылмайды, бос емес адамдар шығарылады
+    l.players = l.players.filter(p => !busy.includes(p.id));
+    if (l.teams) busy.forEach(id => { delete l.teams[id]; });
+    if (!l.players.length) { lobbies.delete(l.lid); clearTimeout(l.timer); tgApi('deleteMessage', { chat_id: chat, message_id: l.mid }).catch(() => {}); }
+    else tgApi('editMessageText', { chat_id: chat, message_id: l.mid, text: lobbyText(l), parse_mode: 'HTML', reply_markup: lobbyKb(l) }).catch(() => {});
+    await tgApi('sendMessage', { chat_id: chat, text: t.noStart }).catch(() => {});
+    return;
+  }
+  lobbies.delete(l.lid);                                   // қайталап басылмауы үшін бірден өшіреміз
+  clearTimeout(l.timer);
+  tgApi('deleteMessage', { chat_id: chat, message_id: l.mid }).catch(() => {});   // алдыңғы хабарлама өшеді
   const mode = l.mode || 'std';
-  const g = startGame(list, false, mode === 'team' ? { mode, teams: l.teams } : { mode });
-  if (!g) {
-    await tgApi('sendMessage', { chat_id: chat, text: t.noStart });
+  let g = null;
+  try { g = startGame(list, false, mode === 'team' ? { mode, teams: l.teams } : { mode }); }
+  catch (e) { console.error('startGame:', e && e.message); }
+  if (!g) {                                                // ойын басталмаса, тіркеуді қайта қоямыз (адамдар жоғалмайды)
+    lobbies.set(l.lid, l);
+    l.timer = setTimeout(() => expireLobby(l), LOBBY_TTL);
+    await postLobby(l);
+    await tgApi('sendMessage', { chat_id: chat, text: t.noStart }).catch(() => {});
     return;
   }
   g.groupChat = chat;                                     // ойын біткенде нәтиже осы топқа жарияланады
@@ -2506,7 +2569,7 @@ async function launchLobby(l) {
     text: t.started + '\n' + t.modeLine(t.modeName[mode]) + '\n\n' + lines.join('\n') + '\n\n' + t.enterHint,
     reply_markup: { inline_keyboard: [[{ text: t.enter, url: gameLink() }]] }
   });
-  if (sr && sr.ok && sr.result) g.startMid = sr.result.message_id;   // ойын біткенде осы хабарлама өшеді
+  if (sr && sr.ok && sr.result) { g.startMid = sr.result.message_id; tmpAdd(chat, g.startMid); }   // ойын біткенде осы хабарлама өшеді
 }
 
 // «Ойын басталды / Ойынға кіру» хабарламасын өшіреді (бір рет)
@@ -2520,7 +2583,7 @@ async function lobbyCb(cb) {
   const chat = cb.message && cb.message.chat && cb.message.chat.id, t = T(chat);
   const answer = (text, alert) => tgApi('answerCallbackQuery', { callback_query_id: cb.id, text, show_alert: Boolean(alert) }).catch(() => {});
   const l = chat && findLobby(chat, cb.message.message_id);
-  if (!l) return answer(t.gone, true);
+  if (!l) { if (chat && cb.message) tgApi('deleteMessage', { chat_id: chat, message_id: cb.message.message_id }).catch(() => {}); return answer(t.gone, true); }   // ескірген хабарлама өзі өшеді
   const from = cb.from, id = String(from.id);
   const bu = touchBotUser(from);
   if (bu && bu.blocked && !isAdmin(id)) return answer();
