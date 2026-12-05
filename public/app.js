@@ -1093,7 +1093,8 @@ function renderMenu() {
   renderPromo();
 }
 
-function inviteLink() { return S.app ? `https://t.me/${S.bot}/${S.app}?startapp=room_${S.room.code}` : `https://t.me/${S.bot}?startapp=room_${S.room.code}`; }
+// Дос алдымен ботқа кіріп «Бастау» басады, бот оған бөлмеге қосылу батырмасын жібереді (досты ботқа тіркейді)
+function inviteLink() { return `https://t.me/${S.bot}?start=room_${S.room.code}`; }
 function invite() {
   if (!S.room) return;
   if (!S.bot || S.bot === 'YOUR_BOT_USERNAME') return toast(t('noBot'));
@@ -1658,7 +1659,11 @@ function renderPrivCard(info, box) {
     st.classList.add('hidden');
     btn.textContent = '⭐ ' + price + ' / ' + t('privMonth');
   }
-  btn.onclick = () => { btn.disabled = true; send({ t: 'shop_buy', id: 'private' }); setTimeout(() => { btn.disabled = false; }, 2500); };
+  btn.onclick = () => {
+    btn.disabled = true; send({ t: 'shop_buy', id: 'private' });
+    clearTimeout(S.privT); S.privT = setTimeout(() => toast(t('pay_unavail')), 6000);   // сервер төлем сілтемесін жібермесе, хабар шығады
+    setTimeout(() => { btn.disabled = false; }, 2500);
+  };
   const head = document.querySelector('[data-i18n="shopSkins"]');
   const host = (head && head.parentNode && head.parentNode.contains(box)) ? head : box;
   host.parentNode.insertBefore(pc, host);
@@ -1699,6 +1704,7 @@ function renderShop() {
   });
 }
 function openInvoice(m) {
+  clearTimeout(S.privT);
   if (tg && tg.openInvoice) {
     tg.openInvoice(m.url, st => { if (st === 'paid') { toast(m.priv ? t('paidPriv') : t('paid')); haptic('success'); send({ t: 'me_get' }); } });
   } else window.open(m.url, '_blank');
