@@ -156,10 +156,12 @@ function touchProfile(u, seenNow) {
   let p = profiles.get(u.id);
   const now = Date.now();
   let changed = !p || p.name !== u.name || (p.avatar || null) !== (u.avatar || null);
-  if (!p) { p = { id: u.id, name: u.name, avatar: u.avatar || null, seen: now, dnd: false, created: now }; profiles.set(u.id, p); }
+  let isNewP = false;
+  if (!p) { p = { id: u.id, name: u.name, avatar: u.avatar || null, seen: now, dnd: false, created: now }; profiles.set(u.id, p); isNewP = true; }
   p.name = u.name; p.avatar = u.avatar || null;
   const un = String(u.username || '').toLowerCase();
   if (un && p.username !== un) { p.username = un; changed = true; }
+  if (isNewP) notifyNewUser(p, 'app');
   if (seenNow) p.seen = now;
   // «соңғы көрінген» уақытын Upstash-қа әр қосылғанда емес, 3 сағатта бір рет қана жазамыз (команда мен трафикті үнемдейміз)
   const seenDue = seenNow && now - Math.max(seenSavedAt.get(p.id) || 0, p.ss || 0) > 3 * 60 * 60000;   // p.ss: соңғы рет сақталған уақыт (қайта қосылғаннан кейін де есте қалады)
@@ -1535,15 +1537,36 @@ function findUser(q) {
 }
 const label = p => `<b>${esc(p.name || '—')}</b>${p.username ? ' @' + esc(p.username) : ''} (<code>${p.id}</code>)`;
 
+// Жаңа пайдаланушы қосылғанда админдерге жеке чатқа хабарлама жібереді; атын басса, аккаунтына өтеді
+function notifyNewUser(p, via) {
+  try {
+    if (!p || !realId(p.id)) return;
+    const total = [...profiles.keys()].filter(realId).length;
+    const link = p.username ? `https://t.me/${p.username}` : `tg://user?id=${p.id}`;
+    const text = '🆕 <b>Жаңа пайдаланушы қосылды</b>\n\n'
+      + `👤 <a href="${link}">${esc(p.name || '—')}</a>\n`
+      + (p.username ? `🔗 @${esc(p.username)}\n` : '')
+      + `🆔 <code>${p.id}</code>\n`
+      + `📲 ${via === 'bot' ? 'Бот арқылы' : 'Мини-апп арқылы'}\n`
+      + `👥 Барлық ойыншылар: <b>${total}</b>`;
+    const to = new Set([MAIN_ADMIN, ...adminIds].map(String));
+    for (const a of to) {
+      if (!a || a === String(p.id) || !can(a, 'stats')) continue;
+      tgApi('sendMessage', { chat_id: a, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } }).catch(() => {});
+    }
+  } catch (e) { /* хабарлама жібере алмаса, ойынға кедергі болмасын */ }
+}
+
 // Ботқа жазған әр адамды профильге қосады (статистика үшін), username мен тілді сақтайды
 function touchBotUser(from) {
   if (!from || !from.id) return null;
   const id = String(from.id), now = Date.now();
   const name = [from.first_name, from.last_name].filter(Boolean).join(' ') || from.username || 'Player';
-  let p = profiles.get(id), changed = false;
-  if (!p) { p = { id, name: name.slice(0, 40), avatar: null, seen: now, dnd: false, created: now }; profiles.set(id, p); changed = true; }
+  let p = profiles.get(id), changed = false, isNewP = false;
+  if (!p) { p = { id, name: name.slice(0, 40), avatar: null, seen: now, dnd: false, created: now }; profiles.set(id, p); changed = true; isNewP = true; }
   const un = String(from.username || '').toLowerCase();
   if (un !== (p.username || '')) { p.username = un; changed = true; }
+  if (isNewP) notifyNewUser(p, 'bot');
   const lg = String(from.language_code || '').slice(0, 2).toLowerCase();
   if (L10.blocked[lg] && p.lang !== lg) { p.lang = lg; changed = true; }
   if (p.tgGone) { delete p.tgGone; changed = true; }   // қайта жазды: хабарлама жіберуге болады
@@ -1660,7 +1683,7 @@ function touchGroup(chat, active) {
 const PERMS = [
   ['stats', '📊 Статистика'], ['groups', '👥 Қосылған топтар'], ['games', '🎮 Белсенді ойындар'],
   ['bc_groups', '📣 Топтарға хабарлама'], ['bc_users', '📨 Пайдаланушыларға хабарлама'],
-  ['vip', '👑 VIP беру'], ['block', '⛔ Пайдаланушыны блоктау'],
+  ['vip', '👑 VIP беру'], ['priv', '🔒 Private беру'], ['block', '⛔ Пайдаланушыны блоктау'],
   ['grpmgmt', '🚫 Топтарды басқару'], ['admins', '👑 Админдерді басқару']
 ];
 const DEFAULT_PERMS = PERMS.map(p => p[0]).filter(k => k !== 'admins');
@@ -1672,17 +1695,20 @@ const MAINBTN = [{ text: '🏠 Басты мәзір', callback_data: 'a:menu' }
 const BACK = { inline_keyboard: [MAINBTN] };
 const PANEL = '🔐 <b>LUDO BOT ADMIN PANEL</b>\n\nБасқару бөлімін таңдаңыз:';
 const adminMenu = id => {
-  const rows = [];
-  const add = (perm, text, cb) => { if (can(id, perm)) rows.push([{ text, callback_data: cb }]); };
+  const btns = [];
+  const add = (perm, text, cb) => { if (can(id, perm)) btns.push({ text, callback_data: cb }); };
   add('stats', '📊 Статистика', 'a:stats');
-  add('groups', '👥 Қосылған топтар', 'a:gl:0');
-  add('games', '🎮 Белсенді ойындар', 'a:games');
-  add('bc_groups', '📣 Топтарға хабарлама', 'a:bcg');
-  add('bc_users', '📨 Пайдаланушыларға хабарлама', 'a:bc');
+  add('groups', '👥 Топтар', 'a:gl:0');
+  add('games', '🎮 Ойындар', 'a:games');
+  add('bc_groups', '📣 Топқа хабар', 'a:bcg');
+  add('bc_users', '📨 Жекеге хабар', 'a:bc');
   add('vip', '👑 VIP беру', 'a:vip');
-  add('block', '⛔ Пайдаланушыны блоктау', 'a:ub');
-  add('grpmgmt', '🚫 Топтарды басқару', 'a:gm');
-  add('admins', '👑 Админдерді басқару', 'a:admins');
+  add('priv', '🔒 Private беру', 'a:priv');
+  add('block', '⛔ Блоктау', 'a:ub');
+  add('grpmgmt', '🚫 Топ басқару', 'a:gm');
+  add('admins', '👑 Админдер', 'a:admins');
+  const rows = [];
+  for (let i = 0; i < btns.length; i += 2) rows.push(btns.slice(i, i + 2));   // әр қатарда 2 батырма
   rows.push([{ text: '🔄 Жаңарту', callback_data: 'a:menu' }]);
   return { inline_keyboard: rows };
 };
@@ -1814,7 +1840,7 @@ async function adminPermScreen(chat, mid, id, notice) {
 
 // батырма → қажетті рұқсат
 const PERM_OF = { stats: 'stats', gl: 'groups', g: 'groups', games: 'games', bcg: 'bc_groups', bcg_go: 'bc_groups', bc: 'bc_users', bc_go: 'bc_users', bc_next: 'bc_users', bc_stop: 'bc_users',
-  vip: 'vip', ub: 'block', block: 'block', unblock: 'block', uu: 'block', gm: 'grpmgmt', gb: 'grpmgmt', gu: 'grpmgmt', gadd: 'grpmgmt',
+  vip: 'vip', priv: 'priv', ub: 'block', block: 'block', unblock: 'block', uu: 'block', gm: 'grpmgmt', gb: 'grpmgmt', gu: 'grpmgmt', gadd: 'grpmgmt',
   admins: 'admins', adm_add: 'admins', ap: 'admins', pt: 'admins', ad: 'admins' };
 
 async function adminCb(cb) {
@@ -1863,6 +1889,7 @@ async function adminCb(cb) {
       return showMenu(chat, from, mid, j ? `⏹ Жіберу тоқтатылды.\n\n📬 Жеткізілді: <b>${j.ok}</b>\n⚠️ Жеткізілмеді: <b>${j.fail}</b>\n⏳ Жіберілмей қалды: <b>${j.ids.length - j.i}</b>` : null);
     }
     case 'vip': return ask('vip_user', '👑 VIP беру\n\nПайдаланушының <b>ID</b> немесе <b>@username</b> жіберіңіз:');
+    case 'priv': return ask('priv_user', '🔒 <b>Private беру</b>\n\nПайдаланушының <b>ID</b> немесе <b>@username</b> жіберіңіз:');
     case 'ub': case 'unblock': adminState.delete(from); return usersBlockScreen(chat, mid);
     case 'block': return ask('block', '⛔ Блоктау\n\nПайдаланушының <b>ID</b> немесе <b>@username</b> жіберіңіз:');
     case 'uu': {
@@ -1957,7 +1984,7 @@ async function adminMsg(msg) {
   }
 
   // қалған қадамдар: пайдаланушыны ID / @username арқылы іздейді
-  if (st.step === 'block' || st.step === 'unblock' || st.step === 'vip_user') {
+  if (st.step === 'block' || st.step === 'unblock' || st.step === 'vip_user' || st.step === 'priv_user') {
     const p = findUser(text);
     if (!p) return err('❗ Пайдаланушы табылмады (ол ботқа кемінде бір рет кірген болуы керек). ID немесе @username қайта жіберіңіз:');
     if (st.step === 'block') {
@@ -1969,10 +1996,32 @@ async function adminMsg(msg) {
       unblockUser(p);
       adminState.delete(from);
       await usersBlockScreen(chat, panel, `✅ ${label(p)} блоктан шығарылды.`);
+    } else if (st.step === 'priv_user') {
+      adminState.set(from, { step: 'priv_days', uid: p.id, panel });
+      const left = isPriv(p) ? ` Қазір белсенді: ${Math.ceil((p.privUntil - Date.now()) / 86400000)} күн қалды.` : '';
+      await say(chat, `🔒 ${label(p)}${left}\n\nНеше күнге Private берілсін? (санды жазыңыз, мысалы: 30; <b>0</b> — Private-ті алып тастау)`, BACK, panel);
     } else {
       adminState.set(from, { step: 'vip_days', uid: p.id, panel });
       await say(chat, `👑 ${label(p)}\n\nНеше күнге VIP берілсін? (санды жазыңыз, мысалы: 7)`, BACK, panel);
     }
+    return true;
+  }
+  if (st.step === 'priv_days') {
+    const n = Number(text);
+    const p = profiles.get(st.uid);
+    if (!Number.isInteger(n) || n < 0 || n > 3650) return err('❗ 0-ден 3650-ге дейінгі бүтін сан жазыңыз:');
+    if (!p) { adminState.delete(from); return true; }
+    if (n === 0) {
+      p.privUntil = 0; saveProfile(p); sendMe(p.id);
+      await showMenu(chat, from, panel, `✅ ${label(p)} пайдаланушысынан Private алынып тасталды.`);
+      return true;
+    }
+    p.privUntil = Math.max(Date.now(), p.privUntil || 0) + n * DAY_MS;
+    saveProfile(p); sendMe(p.id);
+    const lg = typeof langOf === 'function' ? langOf(p) : 'kk';
+    const MSG = { kk: `🔒 Сізге ${n} күнге LudoKing Private берілді!`, ru: `🔒 Вам выдан LudoKing Private на ${n} дн.!`, uz: `🔒 Sizga ${n} kunga LudoKing Private berildi!` };
+    tgApi('sendMessage', { chat_id: p.id, text: MSG[lg] || MSG.kk }).catch(() => {});
+    await showMenu(chat, from, panel, `✅ ${label(p)} пайдаланушысына <b>${n}</b> күнге Private берілді.`);
     return true;
   }
   if (st.step === 'vip_days') {
