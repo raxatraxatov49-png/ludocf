@@ -1464,6 +1464,45 @@ try {
   }
 } catch (e) { /* бұл ортада сигналдар жоқ болуы мүмкін */ }
 
+/* ---- Сағат сайын: соңғы сағатта ботқа қосылған адамдар тізімі негізгі админге жіберіледі (жаңа адам болмаса, жіберілмейді) ---- */
+let hourlyList = { on: true, at: 0 };   // on: қосулы ма, at: соңғы жіберілген уақыт (қайта қосылғанда қайталамау үшін сақталады)
+async function sendNewUsers(since) {
+  const now = Date.now();
+  const fresh = [...profiles.values()].filter(p => realId(p.id) && p.created && p.created > since).sort((a, b) => a.created - b.created);
+  if (!fresh.length) return true;
+  const hm = ts => new Date(ts + 5 * 3600000).toISOString().slice(11, 16);   // UTC+5
+  const hours = Math.max(1, Math.round((now - since) / 3600000));
+  const head = `📋 <b>Соңғы ${hours} сағатта ботқа қосылғандар</b>: ${fresh.length}\n\n`;
+  const lines = fresh.map((p, i) => {
+    const link = p.username ? `https://t.me/${p.username}` : `tg://user?id=${p.id}`;
+    return `${i + 1}. <a href="${link}">${esc(p.name || '—')}</a>${p.username ? ' @' + esc(p.username) : ''} · <code>${p.id}</code> · ${hm(p.created)}`;
+  });
+  const chunks = []; let cur = head;
+  for (const l of lines) { if (cur.length + l.length + 1 > 3800) { chunks.push(cur); cur = ''; } cur += l + '\n'; }
+  chunks.push(cur);
+  let ok = true;
+  for (const text of chunks) {
+    const r = await tgApi('sendMessage', { chat_id: MAIN_ADMIN, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
+    if (!r || !r.ok) ok = false;
+  }
+  return ok;
+}
+let hourlyTimer = null;
+function startHourlyList() {
+  if (hourlyTimer) return;
+  hourlyTimer = setInterval(async () => {
+    if (!hourlyList.on || !BOT_TOKEN || DEV || !MAIN_ADMIN) return;
+    const prev = hourlyList.at || 0, now = Date.now();
+    if (now - prev < 3600000) return;
+    hourlyList.at = now; dbPut('cfg:hlist', hourlyList);
+    const since = prev ? Math.max(prev, now - 24 * 3600000) : now - 3600000;   // алғашқы жолы: соңғы 1 сағат
+    let ok = false;
+    try { ok = await sendNewUsers(since); } catch (e) { console.error('hlist:', e && e.message); }
+    if (!ok) { hourlyList.at = prev; dbPut('cfg:hlist', hourlyList); }   // жіберілмесе, келесі тексеруде қайталайды
+  }, 5 * 60000);
+  if (hourlyTimer.unref) hourlyTimer.unref();
+}
+
 async function loadCfg() {
   try {
     const m = await dbList('cfg:');
@@ -1472,6 +1511,9 @@ async function loadCfg() {
     const s = m.get('cfg:stats');
     if (s && Number.isFinite(s.games)) stats.games = s.games;
     if (s && Number.isFinite(s.groupGames)) stats.groupGames = s.groupGames;
+    const hl = m.get('cfg:hlist');
+    if (hl && typeof hl === 'object') hourlyList = { on: hl.on !== false, at: Number(hl.at) || 0 };
+    startHourlyList();
     const bj = m.get('cfg:bcjob');
     if (bj && Array.isArray(bj.ids) && bj.i < bj.ids.length) bcJob = bj;
     const pm = m.get('cfg:perms');
@@ -1538,17 +1580,20 @@ function findUser(q) {
 const label = p => `<b>${esc(p.name || '—')}</b>${p.username ? ' @' + esc(p.username) : ''} (<code>${p.id}</code>)`;
 
 // Жаңа пайдаланушы қосылғанда админдерге жеке чатқа хабарлама жібереді; атын басса, аккаунтына өтеді
-function notifyNewUser(p, via) {
+function notifyNewUser(p, via, followUp) {
   try {
     if (!p || !realId(p.id)) return;
+    // username жоқ және ботқа әлі /start баспаған адамның аккаунтын Telegram ашуға рұқсат бермейді: кейін /start басқанда қайта хабарлаймыз
+    if (!followUp && via === 'app' && !p.username) p.nt = 1;
     const total = [...profiles.keys()].filter(realId).length;
     const link = p.username ? `https://t.me/${p.username}` : `tg://user?id=${p.id}`;
-    const text = '🆕 <b>Жаңа пайдаланушы қосылды</b>\n\n'
+    const text = (followUp ? '🔓 <b>Аккаунтына енді өтуге болады</b> (ботқа /start басты)' : '🆕 <b>Жаңа пайдаланушы қосылды</b>') + '\n\n'
       + `👤 <a href="${link}">${esc(p.name || '—')}</a>\n`
       + (p.username ? `🔗 @${esc(p.username)}\n` : '')
       + `🆔 <code>${p.id}</code>\n`
       + `📲 ${via === 'bot' ? 'Бот арқылы' : 'Мини-апп арқылы'}\n`
-      + `👥 Барлық ойыншылар: <b>${total}</b>`;
+      + `👥 Барлық ойыншылар: <b>${total}</b>`
+      + (!followUp && p.nt ? '\n\n⚠️ Username жоқ: ботқа /start баспайынша аты сілтеме болмайды. Басқанда бұл жерге қайта хабар келеді.' : '');
     const to = new Set([MAIN_ADMIN, ...adminIds].map(String));
     for (const a of to) {
       if (!a || a === String(p.id) || !can(a, 'stats')) continue;
@@ -1567,6 +1612,7 @@ function touchBotUser(from) {
   const un = String(from.username || '').toLowerCase();
   if (un !== (p.username || '')) { p.username = un; changed = true; }
   if (isNewP) notifyNewUser(p, 'bot');
+  else if (p.nt) { delete p.nt; changed = true; notifyNewUser(p, 'bot', true); }   // мини-аппқа кірген, енді ботқа да жазды
   const lg = String(from.language_code || '').slice(0, 2).toLowerCase();
   if (L10.blocked[lg] && p.lang !== lg) { p.lang = lg; changed = true; }
   if (p.tgGone) { delete p.tgGone; changed = true; }   // қайта жазды: хабарлама жіберуге болады
@@ -1639,6 +1685,7 @@ async function statsText() {
     + await storageLine();
 }
 
+
 /* ---- Топтар тізімі (бот қосылған топтар) ---- */
 const groups = new Map();   // chatId -> { id, title, username, type, added, active, blocked, games }
 function saveGroup(g) { dbPut('gr:' + g.id, g); }
@@ -1709,6 +1756,7 @@ const adminMenu = id => {
   add('admins', '👑 Админдер', 'a:admins');
   const rows = [];
   for (let i = 0; i < btns.length; i += 2) rows.push(btns.slice(i, i + 2));   // әр қатарда 2 батырма
+  if (isMain(id)) rows.push([{ text: hourlyList.on ? '⏰ Сағаттық жаңалар: ✅ қосулы' : '⏰ Сағаттық жаңалар: ❌ өшірулі', callback_data: 'a:hl' }]);
   rows.push([{ text: '🔄 Жаңарту', callback_data: 'a:menu' }]);
   return { inline_keyboard: rows };
 };
@@ -1887,6 +1935,11 @@ async function adminCb(cb) {
     case 'bc_stop': {
       const j = bcJob; bcJob = null; dbPut('cfg:bcjob', null); dropSrc(j);
       return showMenu(chat, from, mid, j ? `⏹ Жіберу тоқтатылды.\n\n📬 Жеткізілді: <b>${j.ok}</b>\n⚠️ Жеткізілмеді: <b>${j.fail}</b>\n⏳ Жіберілмей қалды: <b>${j.ids.length - j.i}</b>` : null);
+    }
+    case 'hl': {
+      if (!isMain(from)) return showMenu(chat, from, mid);
+      hourlyList.on = !hourlyList.on; dbPut('cfg:hlist', hourlyList);
+      return showMenu(chat, from, mid, hourlyList.on ? '✅ Сағат сайын жаңа қосылғандар тізімі қосылды.' : '⏸ Сағат сайынғы тізім өшірілді.');
     }
     case 'vip': return ask('vip_user', '👑 VIP беру\n\nПайдаланушының <b>ID</b> немесе <b>@username</b> жіберіңіз:');
     case 'priv': return ask('priv_user', '🔒 <b>Private беру</b>\n\nПайдаланушының <b>ID</b> немесе <b>@username</b> жіберіңіз:');
